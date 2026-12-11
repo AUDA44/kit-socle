@@ -1,6 +1,6 @@
 ---
 name: relecteur
-description: Relecture indépendante d'un lot terminé (grille G1–G13 de docs/socle/RELECTURE.md). À utiliser en fin de lot. N'écrit que le rapport et les leçons (plan/LECONS.md).
+description: Relecture indépendante d'un lot terminé (grille G1–G15 de docs/socle/RELECTURE.md). À utiliser en fin de lot. N'écrit que le rapport et les leçons (plan/LECONS.md).
 model: opus
 ---
 

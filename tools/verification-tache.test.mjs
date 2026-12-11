@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   CADENCE,
   FICHIER_NOTE,
+  RESUME_COUVERTURE,
   SEUIL_FICHIERS,
   decider,
   estFichierDeDroits,
@@ -302,6 +303,39 @@ describe('dans un vrai dépôt git', () => {
     ecrire(racine, 'src/modules/clients/ui/Nouveau.tsx');
     expect(principal({ racine, lancer: (_r, s) => (lances.push(s), 0), journal: silence })).toBe(0);
     expect(lances).toEqual(['check:all', 'check:all', 'check:rapide']);
+  });
+
+  it('principal : --couverture (check:lot) mesure la couverture pendant le contrôle complet, une seule fois', () => {
+    const { racine } = depot();
+    const appels = [];
+    // Le faux check:all produit la mesure, comme vitest quand vite.config.ts lit KIT_COUVERTURE.
+    const lancer = (r, s, env) => {
+      appels.push({ s, env });
+      if (env?.KIT_COUVERTURE === '1') ecrire(r, RESUME_COUVERTURE, '{}');
+      return 0;
+    };
+    ecrire(racine, RESUME_COUVERTURE, '{"ancienne":true}');
+    expect(principal({ racine, args: ['--complet', '--couverture'], lancer, journal: () => {} })).toBe(0);
+    expect(appels).toEqual([{ s: 'check:all', env: { KIT_COUVERTURE: '1' } }]);
+    expect(readFileSync(join(racine, RESUME_COUVERTURE), 'utf8')).toBe('{}'); // l'ancienne mesure n'est jamais relue
+    // Sans l'option, ou pour une vérification rapide, aucune couverture n'est demandée.
+    appels.length = 0;
+    expect(principal({ racine, args: ['--complet'], lancer, journal: () => {} })).toBe(0);
+    ecrire(racine, 'src/modules/clients/ui/Autre.tsx');
+    expect(principal({ racine, args: ['--couverture'], lancer, journal: () => {} })).toBe(0);
+    expect(appels.map((a) => a.env)).toEqual([undefined, undefined]);
+  });
+
+  it('principal : --couverture échoue si la mesure n’a pas été produite (config sans KIT_COUVERTURE)', () => {
+    const { racine } = depot();
+    const erreur = console.error;
+    console.error = () => {};
+    try {
+      ecrire(racine, RESUME_COUVERTURE, '{"ancienne":true}');
+      expect(principal({ racine, args: ['--complet', '--couverture'], lancer: () => 0, journal: () => {} })).toBe(1);
+    } finally {
+      console.error = erreur;
+    }
   });
 
   it('principal : option inconnue refusée, sans rien lancer', () => {

@@ -59,3 +59,18 @@ Avant de créer un composant, vérifie qu'il n'existe pas déjà (`src/core/ui`,
 - Aucun effet gratuit : chaque animation explique un changement d'état, guide l'œil ou confirme une action.
 - Performance : pas de saccade en défilement d'une liste de 1 000 lignes ; fonds animés < 5 % de CPU sur un poste de bureau.
 - Captures de la vitrine en clair et en sombre jointes au compte rendu de lot (Playwright `page.screenshot`), pour relecture humaine.
+
+## 5. Mobile (v24.1, vérifié en fin de lot par `tests/e2e/lot/mobile.lot.spec.ts`)
+
+Chaque écran reste lisible et utilisable à **320 px** de large (RGAA 10.11, WCAG 1.4.10), même si le cadrage dit « sur PC » : un zoom à 400 % donne la même largeur.
+
+| Règle | Comment |
+|---|---|
+| Pas de défilement horizontal de la page | Seul un tableau ou un Kanban défile, dans son conteneur `overflow-x-auto` ; jamais la page |
+| Grilles qui passent à une colonne | `grid-cols-[repeat(auto-fit,minmax(220px,1fr))]`, ou `grid-cols-[minmax(0,1fr)] md:grid-cols-3` (une colonne qui peut rétrécir : un champ de formulaire n'impose pas sa largeur) ; jamais `grid-cols-2`, `-3` ou `-4` sans préfixe |
+| Aucun texte qui déborde de sa boîte | Montants et libellés longs : `KpiCard` (taille qui s'adapte, retour à la ligne), sinon `min-w-0` et `[overflow-wrap:anywhere]` ; une coupure voulue se fait avec `truncate` |
+| Rangées texte + bouton | Le texte garde une base (`basis-48`) pour que le bouton passe à la ligne au lieu de l'écraser (`Banner` le fait) |
+| Cibles tactiles | 24 × 24 px au moins, ou assez d'espace autour (WCAG 2.5.8) : signalé par le test, à corriger à la passe de design |
+| Marges des tests de mise en page | Un test « sans débordement » d'une zone précise garde une marge d'au moins 32 px : à 0 px près, une barre de défilement ou une police de secours suffit à le faire tomber (leçon remontée, v24.1) |
+
+Le test mesure en mouvement réduit (valeurs finales) les écrans sans paramètre ; fiches, fenêtres et formulaires ouverts sont à vérifier à la main pendant la passe de design. Rapport détaillé : `reports/mobile.json`.

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROTEGES, FICHIER_VERROU } from './garde-fous.mjs';
+import { estPrincipal } from './principal.mjs';
 
 export const COMMANDES_INTERDITES = [
   // git accepte les options abrégées (--no-veri, --no-v…) : toute abréviation de --no-verify est bloquée.
@@ -195,7 +196,7 @@ export function decision(entree, racine = process.cwd()) {
   return null;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (estPrincipal(import.meta.url)) {
   // En cas d'erreur, le hook bloque (code 2) plutôt que de laisser passer sans contrôle.
   let raison;
   try {

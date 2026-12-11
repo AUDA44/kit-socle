@@ -54,7 +54,10 @@ export function Segmented<V extends string>({
     <div
       role="radiogroup"
       aria-label={libelle}
-      className={cx('inline-flex items-center gap-0.5 rounded-ctl border border-line-strong bg-surface-2 p-[3px]', className)}
+      className={cx(
+        'inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-ctl border border-line-strong bg-surface-2 p-[3px]',
+        className,
+      )}
     >
       {options.map((o, i) => {
         const actif = o.valeur === valeur;

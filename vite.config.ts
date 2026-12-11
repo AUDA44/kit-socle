@@ -30,7 +30,9 @@ export default defineConfig({
     globals: false,
     // Couverture des règles métier : `npm run couverture`. Seul le code `domain/` des modules est mesuré.
     // Sans fichier domain (avant le cadrage), il n'y a rien à mesurer et le seuil ne bloque pas.
+    // KIT_COUVERTURE=1 (posé par check:lot, v24.1) : mesure pendant le passage normal des tests, sans second passage.
     coverage: {
+      enabled: process.env.KIT_COUVERTURE === '1',
       provider: 'v8',
       include: ['src/**/domain/**/*.ts'],
       exclude: ['**/*.test.ts', '**/*.test.tsx', '**/*.d.ts'],

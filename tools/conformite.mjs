@@ -14,8 +14,8 @@
 // npm run conformite -- --verifier --fiche-rse → vérifie, puis réécrit la fiche RSE avec les dernières mesures (check:lot)
 // node tools/conformite.mjs --fiche-rse-seule  → réécrit seulement la fiche RSE (appelé par le test de sobriété)
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { estPrincipal } from './principal.mjs';
 
 export const FICHIER_CONFIG = 'src/conformite.json';
 export const DOSSIER = 'docs/conformite';
@@ -773,4 +773,4 @@ function principal(args) {
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(principal(process.argv.slice(2)));
+if (estPrincipal(import.meta.url)) process.exit(principal(process.argv.slice(2)));

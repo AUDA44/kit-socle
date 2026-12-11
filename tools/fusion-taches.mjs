@@ -15,11 +15,11 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { estProtege } from './verification-tache.mjs';
 import { lotsDeProgress } from './tracabilite.mjs';
 import { fichiersDesTaches, lireTache, normaliserId } from './vagues.mjs';
+import { estPrincipal } from './principal.mjs';
 
 /** Fichiers communs où plusieurs tâches ajoutent des lignes (registre des modules, matrice des droits, décisions). */
 export const COMMUNS_A_AJOUTS = [
@@ -286,7 +286,7 @@ export function fusionner(racine, ids, { controle = controleComplet, date = new 
   return { fusionnees, refusees, controle: true };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (estPrincipal(import.meta.url)) {
   const ids = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   try {
     if (!ids.length) throw new Error('Usage : npm run construire:fusionner -- F02 F03');

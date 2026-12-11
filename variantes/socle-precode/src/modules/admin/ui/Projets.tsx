@@ -167,7 +167,10 @@ export function Projets() {
           </Banner>
         )}
         {creation && (
-          <section className="grid gap-3 rounded-xl border border-line-soft p-4 md:grid-cols-3" aria-label="Création d’un projet">
+          <section
+            className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-line-soft p-4 md:grid-cols-3"
+            aria-label="Création d’un projet"
+          >
             <label className="flex flex-col gap-1 text-[12px] text-muted">
               Code du projet
               <input
@@ -249,7 +252,7 @@ export function Projets() {
             titre={`Paramètres · ${selection.nom}`}
             droite={<Tag ton={brouillon.actif ? 'succes' : 'neutre'}>{brouillon.actif ? 'Actif' : 'Inactif'}</Tag>}
           />
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
             <label className="flex flex-col gap-1 text-[12px] text-muted">
               Code
               <input value={brouillon.code} readOnly className={`${CHAMP} bg-surface-2 font-mono`} />
@@ -287,7 +290,7 @@ export function Projets() {
             </label>
           </div>
 
-          <section className="grid gap-3 rounded-xl border border-line-soft p-3 md:grid-cols-2">
+          <section className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-line-soft p-3 md:grid-cols-2">
             <h3 className="m-0 text-[13px] font-semibold md:col-span-2">Calendrier</h3>
             <label className="flex min-h-10 items-center gap-2 rounded-lg bg-surface-2 px-3 text-[13px] text-ink">
               <input
@@ -306,7 +309,7 @@ export function Projets() {
               Jours fériés d’Alsace-Moselle
             </label>
           </section>
-          <section className="grid gap-3 rounded-xl border border-line-soft p-3 md:grid-cols-2">
+          <section className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-line-soft p-3 md:grid-cols-2">
             <h3 className="m-0 text-[13px] font-semibold md:col-span-2">Présentation et sauvegarde</h3>
             <label className="flex flex-col gap-1 text-[12px] text-muted md:col-span-2">
               Dossier de copie secondaire (chemin relatif au dossier {NOM_APPLICATION}, vide pour désactiver)

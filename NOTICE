@@ -20,5 +20,11 @@ est conservé dans son dossier :
   motion-design-skill, (c) 2025 LottieFiles, licence MIT
   https://github.com/lottiefiles/motion-design-skill
 
+Idées reprises, sans code copié :
+
+- hook de typecheck après modification et axes de relecture G14 et G15 (v24),
+  inspirés d'Everything Claude Code, (c) Affaan Mustafa, licence MIT
+  https://github.com/affaan-m/ECC
+
 Les dépendances npm (package.json) gardent leurs propres licences, installées
 avec elles dans node_modules/.

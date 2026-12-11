@@ -34,7 +34,8 @@ export function Banner({ ton = 'info', titre, children, actions, onFermer, class
       data-testid={reste['data-testid']}
     >
       <Icon nom={icone} taille={18} epaisseur={2} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Base de 12rem (v24.1) : sur un écran étroit, les actions passent à la ligne au lieu d'écraser le texte. */}
+      <div className="flex min-w-[min(100%,12rem)] flex-1 basis-48 flex-col">
         <b className="font-semibold">{titre}</b>
         {children && <span>{children}</span>}
       </div>

@@ -13,7 +13,7 @@ import { useSessionOptionnelle } from '@core/auth/ui/contexte';
 import { recordsDe, useApp } from '@core/store';
 import { Banner, Button, Card, CardTitle, Dialog, Tag, useToast } from '@core/ui';
 
-const CHAMP = 'min-h-9 rounded-lg border border-line-strong bg-surface px-3 text-[13px] text-ink';
+const CHAMP = 'min-h-9 max-w-full rounded-lg border border-line-strong bg-surface px-3 text-[13px] text-ink';
 
 function telecharger(nom: string, texte: string): void {
   const url = URL.createObjectURL(new Blob([texte], { type: 'application/json' }));

@@ -484,7 +484,7 @@ export function Shell({
       )}
 
       <main
-        className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 px-8 pb-14 pt-6 outline-none"
+        className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 px-4 pb-14 pt-6 outline-none sm:px-8"
         id="contenu"
         tabIndex={-1}
         data-testid="contenu"

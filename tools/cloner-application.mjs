@@ -10,6 +10,21 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+/** Supprime les captures de référence Linux (`*-linux.png`) créées localement : seule la CI produit les références Linux. */
+export function retirerCapturesLinux(dossier) {
+  if (!existsSync(dossier)) return 0;
+  let n = 0;
+  for (const entree of readdirSync(dossier, { withFileTypes: true })) {
+    const chemin = join(dossier, entree.name);
+    if (entree.isDirectory()) n += retirerCapturesLinux(chemin);
+    else if (entree.name.endsWith('-linux.png') && chemin.split(sep).includes('__captures__')) {
+      rmSync(chemin);
+      n += 1;
+    }
+  }
+  return n;
+}
+
 /** Jamais copiés : rapports de mise à jour, captures, documents de référence fournis par l'original (les relectures restent : la traçabilité les exige). */
 export const EXCLUS = [
   'plan/mises-a-jour/',
@@ -279,7 +294,9 @@ function copierEtPreparer({ source, cible, nom, ancien, retires, controle, journ
         (!retouches.length || lancer('Mise en forme des fichiers retouchés', 'exec', '--', 'prettier', '--write', ...retouches)) &&
         lancer('Conformité régénérée', 'run', '-s', 'conformite') &&
         lancer('Construction', 'run', '-s', 'build') &&
-        lancer('Captures de référence', 'run', '-s', 'captures:maj')
+        // Leçon v24.1 : les références Linux se créent sur la CI (artefact « qualite »), jamais ici : un autre Chrome change
+        // les pixels. Sous Linux (session cloud), pas de captures:maj ; ailleurs, seules celles du poste sont créées.
+        (process.platform === 'linux' || lancer('Captures de référence du poste', 'run', '-s', 'captures:maj'))
       )
         lancer(
           retires.length ? 'Contrôle complet (check:all)' : 'Contrôle de fin de lot (check:lot)',
@@ -287,6 +304,8 @@ function copierEtPreparer({ source, cible, nom, ancien, retires, controle, journ
           '-s',
           retires.length ? 'check:all' : 'check:lot',
         );
+    // Captures Linux créées par check:lot dans ce dossier : jamais committées (la CI crée les siennes).
+    retirerCapturesLinux(join(cible, 'tests'));
     if (controles.every((c) => c.ok) && git(cible, 'status', '--porcelain').trim()) {
       git(cible, 'add', '-A');
       git(
@@ -317,6 +336,7 @@ Créé le ${le} par \`npm run kit:cloner\` (kit ${man.version}). ${copies} fichi
 | Comptes | ceux de la démonstration seulement ; créer les vrais comptes à l'ouverture |
 | Contacts RGPD | responsable, DPO et référent accessibilité : « à confirmer » (\`src/conformite.json\`) |
 | Non copiés | rapports de mise à jour, captures, documents de référence de l'original |
+| Captures Linux | créées par la CI au premier envoi sur GitHub : ce premier passage « Qualité » échoue, c'est attendu ; télécharger les captures de l'artefact « qualite », les committer, puis relancer |
 
 ## Contrôles
 

@@ -12,6 +12,7 @@ import {
   lireModules,
   lireNom,
   remplacerNom,
+  retirerCapturesLinux,
   retirerDuRegistre,
   retirerLignesDeTests,
   slug,
@@ -174,5 +175,21 @@ describe('cloner-application', () => {
     expect(() => cloner({ source, cible: join(temporaire(), 'c'), nom: '!!!', controle: false })).toThrow(/au moins une lettre/);
     writeFileSync(join(source, 'docs/SPEC.md'), 'modifié');
     expect(() => cloner({ source, cible: join(temporaire(), 'c'), nom: 'X', controle: false })).toThrow(/committées/);
+  });
+});
+
+describe('captures de référence Linux (leçon v24.1)', () => {
+  it('retire seulement les captures *-linux.png des dossiers __captures__', () => {
+    const d = mkdtempSync(join(tmpdir(), 'captures-'));
+    const cap = join(d, 'e2e', 'lot', '__captures__', 'captures.lot.spec.ts');
+    mkdirSync(cap, { recursive: true });
+    for (const f of ['accueil-linux.png', 'accueil-win32.png', 'accueil-darwin.png']) writeFileSync(join(cap, f), '');
+    writeFileSync(join(d, 'e2e', 'logo-linux.png'), '');
+    expect(retirerCapturesLinux(d)).toBe(1);
+    expect(existsSync(join(cap, 'accueil-linux.png'))).toBe(false);
+    expect(existsSync(join(cap, 'accueil-win32.png'))).toBe(true);
+    expect(existsSync(join(cap, 'accueil-darwin.png'))).toBe(true);
+    expect(existsSync(join(d, 'e2e', 'logo-linux.png'))).toBe(true);
+    expect(retirerCapturesLinux(join(d, 'absent'))).toBe(0);
   });
 });

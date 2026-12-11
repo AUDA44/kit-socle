@@ -1,6 +1,6 @@
 ---
 name: tests-et-preuves
-description: Méthode pour écrire des tests qui protègent vraiment dans ce dépôt (quoi tester et à quel niveau, données d'essai, cas limites, refus de droits, couverture et tests de mutation). À utiliser dans toute tâche qui ajoute ou modifie du code, par l'Expert, et par le Relecteur pour l'axe G11.
+description: Méthode pour écrire des tests qui protègent vraiment dans ce dépôt (quoi tester et à quel niveau, données d'essai, cas limites, refus de droits, couverture et tests de mutation). À utiliser dans toute tâche qui ajoute ou modifie du code, par l'Expert, et par le Relecteur pour les axes G11 et G14 (erreurs silencieuses).
 ---
 
 # Tests et preuves — un test doit pouvoir échouer
@@ -51,8 +51,22 @@ Un droit se teste sur **chaque couche** où il est appliqué (`docs/socle/STOCKA
 | Valeur attendue calculée par la fonction testée | Tautologie |
 | `skip`, `only`, test supprimé ou affaibli pour passer au vert | Masque une panne |
 | Capture de référence mise à jour sans raison écrite dans `docs/DECISIONS.md` | Valide une régression |
+| Capture de référence Linux (`*-linux.png`) créée sur un poste ou dans une session cloud | Un autre Chrome change les pixels : la CI tombe. Les références Linux viennent de l'artefact « qualite » de la CI (leçon remontée, v24.1) |
 | Test qui fige un détail d'affichage (classe CSS, texte décoratif) | Casse sans bug, rate les vrais bugs |
 | Délai arbitraire (`waitForTimeout`) | Test instable ; attendre un état visible |
+
+## 6. Erreurs silencieuses (Relecteur, axe G14)
+
+Une erreur qu'on ne voit pas est pire qu'une erreur qui plante : l'utilisateur croit que c'est enregistré.
+
+| À refuser | À la place |
+|---|---|
+| `catch {}` ou `catch (e) { console.error(e) }` sans suite | Remonter l'erreur à l'appelant, ou l'afficher (état d'erreur de l'écran, `Toast` de ton « erreur ») |
+| Échec transformé en valeur par défaut (`?? 0`, `\|\| []`, `return null`) sur une lecture ou une écriture | Distinguer « vide » de « en échec » dans le type retourné (`{ ok: false, erreur }`) |
+| Promesse lancée sans `await` ni `.catch` | `await`, ou `void promesse.catch(signaler)` quand l'attente n'est pas voulue |
+| `safeParse` dont l'échec est ignoré | Refuser la donnée et dire pourquoi (import, formulaire) |
+
+Preuve attendue pour chaque correction : un test qui simule l'échec (dépôt qui rejette, fichier illisible) et vérifie que l'utilisateur le voit.
 
 ## Compte rendu
 

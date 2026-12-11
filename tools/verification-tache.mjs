@@ -6,20 +6,23 @@
 //   scénarios E2E…) ou plus de SEUIL_FICHIERS fichiers modifiés.
 // - Cadence : CADENCE commits ou plus depuis le dernier contrôle complet.
 // - `--complet` force la vérification complète (S00 et tâches du socle à construire, doute). C'est aussi le premier maillon de `check:lot`.
+// - `--couverture` (check:lot, v24.1) : avec le contrôle complet, les tests unitaires mesurent aussi la couverture du domaine
+//   (une seule exécution) ; échoue si la mesure n'a pas été produite.
 // La note (node_modules/.cache, hors dépôt) n'est écrite que par cet outil, après un `check:all` réussi.
 // En cas de doute (git illisible, aucune note, historique réécrit ou revenu en arrière), la vérification complète est choisie.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { noterEtapes } from './etapes.mjs';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { FICHIER_VERROU, PROTEGES } from './garde-fous.mjs';
+import { estPrincipal } from './principal.mjs';
 
 export const CADENCE = 5;
 export const SEUIL_FICHIERS = 20;
 export const FICHIER_NOTE = join('node_modules', '.cache', 'kit-socle', 'controle-complet.json');
-const OPTIONS = ['--complet'];
+const OPTIONS = ['--complet', '--couverture'];
+export const RESUME_COUVERTURE = join('coverage', 'coverage-summary.json');
 
 /** Zones sensibles : [motif sur le chemin relatif au projet, raison affichée]. */
 export const ZONES_SENSIBLES = [
@@ -225,9 +228,14 @@ export function etatDepuisControleComplet(racine, note = lireNote(racine)) {
   }
 }
 
-const lancerNpm = (racine, script) => {
+const lancerNpm = (racine, script, env = {}) => {
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const resultat = spawnSync(npm, ['run', script], { cwd: racine, stdio: 'inherit', shell: process.platform === 'win32' });
+  const resultat = spawnSync(npm, ['run', script], {
+    cwd: racine,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+    env: { ...process.env, ...env },
+  });
   if (resultat.error) console.error(`[check:tache] Impossible de lancer « npm run ${script} » : ${resultat.error.message}`);
   return resultat.status ?? 1;
 };
@@ -254,7 +262,7 @@ export function principal({
 } = {}) {
   const inconnues = args.filter((a) => !OPTIONS.includes(a));
   if (inconnues.length) {
-    console.error(`[check:tache] Option inconnue : ${inconnues.join(' ')}. Seule option : --complet.`);
+    console.error(`[check:tache] Option inconnue : ${inconnues.join(' ')}. Options : --complet, --couverture.`);
     return 2;
   }
   const force = args.includes('--complet');
@@ -264,7 +272,20 @@ export function principal({
   for (const r of raisons) journal(`  - ${r}`);
   if (!complet) journal('  Tâche ordinaire : tests liés aux fichiers modifiés. Ajoutez « npm run e2e » si un parcours écran a changé.');
   const etat = complet ? releverEtat(racine) : null;
-  let code = lancer(racine, complet ? 'check:all' : 'check:rapide');
+  // --couverture (v24.1, fin de lot) : les tests unitaires du contrôle complet mesurent aussi la couverture du domaine,
+  // au lieu d'être relancés une seconde fois par « npm run couverture » (≈ 7 min de moins par check:lot sur GitHub).
+  const couverture = complet && args.includes('--couverture');
+  if (couverture) journal('  Couverture du domaine mesurée pendant les tests unitaires (seuil 90 %).');
+  else if (args.includes('--couverture')) journal('  --couverture ignoré : vérification rapide.');
+  // Mesure fraîche obligatoire : sans elle, le seuil ne serait pas appliqué et le rapport qualité relirait l'ancienne.
+  if (couverture) rmSync(join(racine, 'coverage'), { recursive: true, force: true });
+  let code = couverture ? lancer(racine, 'check:all', { KIT_COUVERTURE: '1' }) : lancer(racine, complet ? 'check:all' : 'check:rapide');
+  if (couverture && code === 0 && !existsSync(join(racine, RESUME_COUVERTURE))) {
+    console.error(
+      `[check:tache] Couverture non mesurée (${RESUME_COUVERTURE} absent) : vite.config.ts doit activer la couverture quand KIT_COUVERTURE vaut 1 (« enabled: process.env.KIT_COUVERTURE === '1' »). Le seuil de 90 % n'a pas été vérifié.`,
+    );
+    code = 1;
+  }
   if (complet && code === 0) {
     noterControleComplet(racine, etat);
     noterEtapes(racine); // preuve lue par le rapport qualité
@@ -278,7 +299,7 @@ export function principal({
   return code;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (estPrincipal(import.meta.url)) {
   if (!existsSync('package.json')) {
     console.error('[check:tache] À lancer depuis la racine du projet.');
     process.exit(1);

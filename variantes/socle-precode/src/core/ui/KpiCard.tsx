@@ -64,8 +64,11 @@ export function KpiCard({
   const contenu = (
     <>
       <span className="text-[13px] text-ink-3">{libelle}</span>
-      <div className="flex items-center gap-2.5">
-        <span className="text-[32px] font-semibold tabular-nums tracking-[-0.02em]">{affichee}</span>
+      {/* v24.1 : sur un écran étroit, la valeur réduit sa taille et passe à la ligne au lieu de déborder sur la carte voisine. */}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span className="min-w-0 text-[clamp(24px,7vw,32px)] font-semibold tabular-nums tracking-[-0.02em] [overflow-wrap:anywhere]">
+          {affichee}
+        </span>
         {complement && <span className="text-ink-3">{complement}</span>}
         {tendance && (
           <Tag ton={tendance.ton} className="ml-auto">
@@ -79,7 +82,7 @@ export function KpiCard({
       {children && !detailsInteractifs && <div className="text-[13px]">{children}</div>}
     </>
   );
-  const classes = cx(classesCarte(), 'flex flex-col gap-1.5');
+  const classes = cx(classesCarte(), 'flex min-w-0 flex-col gap-1.5');
   const style = delaiCascade(ordre);
   if (href && detailsInteractifs) {
     return (

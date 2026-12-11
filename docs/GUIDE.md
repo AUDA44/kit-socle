@@ -203,9 +203,10 @@ L'outil `tools/verification-tache.mjs` décide, pas l'agent : il regarde les fic
 | Intégrité des skills (`npm run skills:verifier`) | Chaque tâche | Les skills tiers n'ont pas été modifiés (empreintes) |
 | Journal (`plan/JOURNAL.md`) | Chaque tâche | Essais ratés, contournements, blocages et durées sont visibles |
 | `npm run check:lot` | Fin de lot | Couverture du domaine ≥ 90 %, budget de taille, accessibilité (axe) et captures comparées, en plus de tout le reste |
-| Relecture indépendante (`/relire-lot`, grille `docs/socle/RELECTURE.md`) | Fin de lot | Un relecteur qui n'a pas construit vérifie 13 axes avec preuves ; bloquants et majeurs corrigés avant le lot suivant |
+| Relecture indépendante (`/relire-lot`, grille `docs/socle/RELECTURE.md`) | Fin de lot | Un relecteur qui n'a pas construit vérifie 15 axes avec preuves ; bloquants et majeurs corrigés avant le lot suivant |
 | Intégration continue (`.github/workflows/qualite.yml`) | Chaque envoi sur GitHub | `check:lot` rejoué sur une machine propre, rapports et captures en pièces jointes |
 | Verrou des garde-fous (`garde-fous.lock.json`) | Chaque tâche, chaque commit, CI stricte | L'agent ne peut pas affaiblir un contrôle (script, seuil, configuration, outil, liste blanche) sans que cela se voie : il déclare la demande dans `plan/GARDE-FOUS.md`, vous la validez par `npm run garde-fous:valider "motif"` |
+| Typecheck après modification (Claude Code, hook `tools/verifier-types.mjs`) | Chaque modification d'un fichier `.ts` ou `.tsx` | Les erreurs de type du fichier touché reviennent aussitôt à l'agent (environ 3 s, jamais bloquant ; `KIT_VERIF_TYPES=0` pour le couper). Copilot : consigne équivalente (`npm run typecheck`) |
 | Anti-contournement | Toujours | `--no-verify`, `core.hooksPath`, validation des garde-fous, `git push`, `npm pkg` demandent toujours votre accord (Copilot) ou sont bloqués (Claude Code, hook `tools/garde-claude.mjs`) |
 | Politique de sécurité du fichier livré (CSP) | Chaque build | Seuls les scripts du build s'exécutent ; aucune connexion sortante en V1 (serveur interne en V2, Supabase en V3) ; vérifié par un test dans le navigateur |
 | Fin de cadrage vérifiée | Chaque tâche | Aucun champ `<…>` de gabarit ne reste dans la SPEC, le modèle de données, les règles, les décisions |

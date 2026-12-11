@@ -1,10 +1,18 @@
-# Contrôle qualité complet à chaque push et pull request (équivaut à `npm run check:lot`).
-# Captures : tant que les références Linux (tests/e2e/__captures__/**-linux.png) ne sont pas committées,
-# chaque passage les crée sans comparer ; les télécharger depuis l'artefact « qualite » puis les committer.
+# Contrôle qualité complet (équivaut à `npm run check:lot`) à chaque push et chaque pull request, garde-fous compris.
+# v24.1 : les branches de Dependabot ne sont contrôlées qu'une fois (par leur pull request), et le push et la pull request
+# d'une même branche partagent un groupe : le passage devenu obsolète est annulé, un seul va au bout.
+# Captures : les références Linux (tests/e2e/__captures__/**-linux.png) se créent ICI, jamais sur un poste ni dans une
+# session cloud (un autre Chrome change les pixels). Tant qu'elles ne sont pas committées, chaque passage les crée sans
+# comparer ; les télécharger depuis l'artefact « qualite » puis les committer.
 name: Qualité
 on:
   push:
+    branches-ignore: ['dependabot/**']
   pull_request:
+  workflow_dispatch:
+concurrency:
+  group: qualite-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   qualite:
     # Pas sur le dépôt du kit lui-même (marqué « Template repository ») : aucune variante n'y est installée.
