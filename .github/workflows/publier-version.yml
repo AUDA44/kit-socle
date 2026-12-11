@@ -1,0 +1,41 @@
+# Publie la Release d'une nouvelle version du kit (dépôt public ou d'entreprise, ajouté par outils/publier.sh).
+# À chaque poussée sur main : si la version de kit.json n'a pas encore de Release, crée le tag, le zip et la Release.
+# Le zip a le même contenu que celui du dépôt de maintenance (sans SECURITY.md, CONTRIBUTING.md ni ce fichier).
+name: Publier la version
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Version
+        id: v
+        run: echo "version=$(jq -r .version kit.json)" >> "$GITHUB_OUTPUT"
+      - name: Release déjà publiée ?
+        id: existe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.v.outputs.version }}" >/dev/null 2>&1; then echo "oui=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Zip et Release
+        if: steps.existe.outputs.oui != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          ZIP="kit-socle-application-$VERSION.zip"
+          zip -qr "/tmp/$ZIP" . -x '.git/*' 'SECURITY.md' 'CONTRIBUTING.md' '.github/workflows/publier-version.yml'
+          MAJEURE="${VERSION%%.*}"
+          {
+            echo "Kit Socle $VERSION."
+            echo
+            echo "- Nouvelle application : « Use this template » (ou le zip ci-dessous, dézippé dans un dossier vide), puis suivez le README."
+            echo "- Application existante : déposez le zip dans \`.kit/arrivee/\` puis \`npm run kit:mettre-a-jour\`."
+            if [ -f "docs/socle/MISE-A-JOUR-$MAJEURE.md" ]; then echo "- Nouveautés : \`docs/socle/MISE-A-JOUR-$MAJEURE.md\`."; fi
+          } > /tmp/notes.md
+          gh release create "$VERSION" "/tmp/$ZIP" --target "$GITHUB_SHA" --title "Kit Socle $VERSION" --notes-file /tmp/notes.md
