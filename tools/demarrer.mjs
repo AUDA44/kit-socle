@@ -7,7 +7,7 @@
 // Demande le nom et l'e-mail Git s'ils manquent (à la main) ; après un échec de téléchargement, explique le proxy d'entreprise.
 import { spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -30,6 +30,23 @@ export function etapes(etat) {
       avant: ['git', ['add', '-A']],
     });
   return liste;
+}
+
+/**
+ * Fichiers mis en veille sur le dépôt public du kit (sinon Dependabot y ouvrirait des pull requests), remis en place
+ * dans une application créée avec « Use this template ». Renvoie les fichiers restaurés.
+ */
+export const MODELES = ['.github/dependabot.yml'];
+export function restaurerModeles(racine = '.') {
+  const restaures = [];
+  for (const f of MODELES) {
+    const modele = join(racine, `${f}.modele`);
+    if (existsSync(modele) && !existsSync(join(racine, f))) {
+      renameSync(modele, join(racine, f));
+      restaures.push(f);
+    }
+  }
+  return restaures;
 }
 
 /** Compare deux versions « 1.106.2 » : vraie si v ≥ min. */
@@ -279,6 +296,7 @@ export async function demarrer(racine = '.') {
     console.error('[demarrer] Prérequis manquants : installez-les, puis relancez.');
     return 1;
   }
+  for (const f of restaurerModeles(racine)) console.log(`[demarrer] ${f} remis en place (à inclure dans votre prochain commit).`);
   const etat = etatDuDossier(racine);
   if (!etat.commits && !(await identiteGit())) return 1;
   for (const e of etapes(etat)) {

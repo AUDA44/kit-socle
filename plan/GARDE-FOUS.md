@@ -154,3 +154,4 @@ _(aucune)_
 - 2026-12-10 · v23.1 : mise en forme : `tools/verifier-skills.mjs` (modifié)
 - 2026-12-11 · v23.2 : publication (licence Apache 2.0, NOTICE propres à l'application, mentions personnelles retirées) : `.claude/commands/mettre-a-jour-kit.md` (modifié), `.github/prompts/mettre-a-jour-kit.prompt.md` (modifié), `docs/socle/MISE-A-JOUR-KIT.md` (modifié), `tools/mettre-a-jour-kit.mjs` (modifié), `tools/mettre-a-jour-kit.test.mjs` (modifié), `tools/migrations/v21.mjs` (modifié), `variantes/socle-precode/src/core/app/favicon.test.ts` (modifié), `variantes/socle-precode/src/core/ui/Avatar.tsx` (modifié)
 - 2026-12-11 · v23.2 : notes de version : `docs/socle/MISE-A-JOUR-v23.md` (modifié)
+- 2026-12-11 · v23.3 : action Qualité sautée sur le dépôt modèle, Dependabot remis en place par demarrer : `.github/workflows/qualite.yml` (modifié), `docs/socle/MISE-A-JOUR-v23.md` (modifié), `tools/demarrer.mjs` (modifié), `tools/demarrer.test.mjs` (modifié)

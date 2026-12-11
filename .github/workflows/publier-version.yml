@@ -25,6 +25,8 @@ jobs:
           if gh release view "$VERSION" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx "$ZIP"; then
             echo "Release $VERSION déjà complète : rien à faire."; exit 0
           fi
+          # Fichiers mis en veille sur ce dépôt (Dependabot) : remis à leur place dans le zip.
+          if [ -f .github/dependabot.yml.modele ]; then mv .github/dependabot.yml.modele .github/dependabot.yml; fi
           zip -qr "/tmp/$ZIP" . -x '.git/*' 'SECURITY.md' 'CONTRIBUTING.md' '.github/workflows/publier-version.yml'
           if gh release view "$VERSION" >/dev/null 2>&1; then
             gh release upload "$VERSION" "/tmp/$ZIP"

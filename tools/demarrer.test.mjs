@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   aideTelechargement,
@@ -6,6 +9,7 @@ import {
   etapes,
   identiteValide,
   MESSAGE_IDENTITE,
+  restaurerModeles,
   suite,
   verifierPrerequis,
   versionAuMoins,
@@ -130,5 +134,19 @@ describe('aide après un téléchargement bloqué', () => {
   });
   it('rien pour les autres étapes', () => {
     expect(aideTelechargement('controle')).toEqual([]);
+  });
+});
+
+describe('modèles mis en veille sur le dépôt public du kit', () => {
+  it('remet dependabot.yml en place, sans écraser un fichier existant', () => {
+    const racine = mkdtempSync(join(tmpdir(), 'modeles-'));
+    mkdirSync(join(racine, '.github'));
+    writeFileSync(join(racine, '.github', 'dependabot.yml.modele'), 'version: 2\n');
+    expect(restaurerModeles(racine)).toEqual(['.github/dependabot.yml']);
+    expect(readFileSync(join(racine, '.github', 'dependabot.yml'), 'utf8')).toBe('version: 2\n');
+    expect(existsSync(join(racine, '.github', 'dependabot.yml.modele'))).toBe(false);
+    writeFileSync(join(racine, '.github', 'dependabot.yml.modele'), 'autre\n');
+    expect(restaurerModeles(racine)).toEqual([]);
+    expect(readFileSync(join(racine, '.github', 'dependabot.yml'), 'utf8')).toBe('version: 2\n');
   });
 });

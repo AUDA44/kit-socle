@@ -37,3 +37,10 @@ Rien à faire à la mise à jour.
 - **Mentions personnelles retirées** des commentaires et des consignes de mise à jour (« propose à l'utilisateur » au lieu d'un prénom).
 
 Rien à faire à la mise à jour.
+
+## v23.3 — dépôt du kit sans fausse alerte
+
+- **Action « Qualité »** : elle ne tourne plus sur un dépôt marqué « Template repository », c'est-à-dire le dépôt du kit lui-même, où aucune variante n'est installée et où le contrôle échouait forcément. Dans une application (créée avec « Use this template » ou depuis le zip), rien ne change : le contrôle tourne à chaque poussée.
+- **Dependabot** : sur le dépôt public du kit, son fichier est mis en veille (`.github/dependabot.yml.modele`). `npm run demarrer` le remet en place dans une application créée depuis ce modèle ; le zip le contient comme avant.
+
+Rien à faire à la mise à jour.

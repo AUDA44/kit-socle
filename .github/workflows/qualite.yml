@@ -7,6 +7,9 @@ on:
   pull_request:
 jobs:
   qualite:
+    # Pas sur le dépôt du kit lui-même (marqué « Template repository ») : aucune variante n'y est installée.
+    # Les applications créées depuis ce modèle ne sont pas des modèles : le contrôle y tourne.
+    if: ${{ !github.event.repository.is_template }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
