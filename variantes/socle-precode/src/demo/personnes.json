@@ -1,0 +1,86 @@
+[
+  {
+    "id": "p_camroy01",
+    "nom": "Roy",
+    "prenom": "Camille",
+    "initiales": "CR",
+    "couleur": "#4F46E5",
+    "societe": "Équipe projet",
+    "fonction": "Data engineer",
+    "entite": "VENTES",
+    "email": "c.roy@exemple.test",
+    "alias": ["C. Roy", "ROY Camille"]
+  },
+  {
+    "id": "p_hugmar02",
+    "nom": "Martin",
+    "prenom": "Hugo",
+    "initiales": "HM",
+    "couleur": "#0E7490",
+    "societe": "Équipe projet",
+    "fonction": "Développeur calculateur",
+    "entite": "INFORMATIQUE",
+    "email": "h.martin@exemple.test",
+    "alias": ["H. Martin"]
+  },
+  {
+    "id": "p_lucdub03",
+    "nom": "Dubois",
+    "prenom": "Lucas",
+    "initiales": "LD",
+    "couleur": "#047857",
+    "societe": "Équipe projet",
+    "fonction": "Data engineer",
+    "entite": "VENTES",
+    "email": "l.dubois@exemple.test",
+    "alias": ["L. Dubois"]
+  },
+  {
+    "id": "p_davarn04",
+    "nom": "Arnaud",
+    "prenom": "David",
+    "initiales": "DA",
+    "couleur": "#4F46E5",
+    "societe": "Équipe projet",
+    "fonction": "Chef de projet",
+    "entite": "INFORMATIQUE",
+    "email": "d.arnaud@exemple.test",
+    "alias": []
+  },
+  {
+    "id": "p_nortes05",
+    "nom": "Tessier",
+    "prenom": "Nora",
+    "initiales": "NT",
+    "couleur": "#BE185D",
+    "societe": "Métier",
+    "fonction": "Recetteuse · métier",
+    "entite": "RH",
+    "email": "n.tessier@exemple.test",
+    "alias": []
+  },
+  {
+    "id": "p_inesbe06",
+    "nom": "Benali",
+    "prenom": "Inès",
+    "initiales": "IB",
+    "couleur": "#B45309",
+    "societe": "Métier",
+    "fonction": "Contrôle de gestion · métier",
+    "entite": "FINANCE",
+    "email": "i.benali@exemple.test",
+    "alias": ["Ines Benali"]
+  },
+  {
+    "id": "p_theoga07",
+    "nom": "Garnier",
+    "prenom": "Théo",
+    "initiales": "TG",
+    "couleur": "#6D28D9",
+    "societe": "Métier",
+    "fonction": "Chargé RH · métier",
+    "entite": "RH",
+    "email": "t.garnier@exemple.test",
+    "alias": []
+  }
+]

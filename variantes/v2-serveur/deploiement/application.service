@@ -1,0 +1,22 @@
+# Service systemd (Linux) du serveur V2. Installation (une fois, par l'administrateur de la machine) :
+#   1. Créer le compte « application » et la racine /opt/application (dossiers application, donnees, versions, arrivee)
+#   2. Copier ce fichier dans /etc/systemd/system/application.service, adapter les chemins et le port
+#   3. sudo systemctl daemon-reload && sudo systemctl enable --now application
+#   4. Déploiement automatique (mode ssh) : autoriser le redémarrage sans mot de passe, par exemple
+#      /etc/sudoers.d/application : application ALL=(root) NOPASSWD: /usr/bin/systemctl restart application
+[Unit]
+Description=Application (serveur interne)
+After=network.target
+
+[Service]
+Type=simple
+User=application
+WorkingDirectory=/opt/application/application
+Environment=PORT=3000
+Environment=DOSSIER_DONNEES=/opt/application/donnees
+Environment=SAUVEGARDES_CONSERVEES=14
+ExecStart=/usr/bin/npm run serveur
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

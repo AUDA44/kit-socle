@@ -1,0 +1,17 @@
+# Fins de ligne : LF dans le dépôt et à l'extraction (Git pour Windows convertit sinon en CRLF, ce qui ferait
+# échouer les contrôles de format et d'empreintes). Scripts Windows en CRLF (cmd.exe gère mal goto en LF).
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.xlsx binary
+*.zip binary
+*.pyc binary

@@ -1,0 +1,14 @@
+{
+  "id": "v1",
+  "nom": "V1 · Local (fichier HTML + dossier partagé) · socle précodé",
+  "dependencies": {},
+  "devDependencies": {},
+  "scripts": {
+    "livrer": "npm run build && node scripts/livrer.mjs",
+    "deployer": "node scripts/deployer.mjs"
+  },
+  "env": "# Déploiement à la demande (D5) : dossier partagé où déposer le fichier de l'application\n# DEPLOIEMENT_DOSSIER=\\\\serveur\\partage\\Application\n",
+  "budget": {
+    "fichierMo": 4.5
+  }
+}

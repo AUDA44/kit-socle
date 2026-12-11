@@ -1,0 +1,21 @@
+{
+  // Conteneur isolé pour faire travailler l'agent (Copilot ou Claude Code) sans accès à vos fichiers personnels.
+  // VS Code : extension « Dev Containers » puis « Rouvrir dans le conteneur » (ou GitHub Codespaces).
+  // Pare-feu sortant facultatif : définir ACTIVER_PARE_FEU=1 sur le poste avant d'ouvrir le conteneur
+  // (et PROXY_AUTORISE=hôte:port si le réseau de l'entreprise impose un proxy). Voir docs/socle/ISOLATION.md.
+  "name": "Kit socle — agent isolé",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "node",
+  "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
+  "containerEnv": {
+    "ACTIVER_PARE_FEU": "${localEnv:ACTIVER_PARE_FEU:0}",
+    "PROXY_AUTORISE": "${localEnv:PROXY_AUTORISE:}"
+  },
+  "postCreateCommand": "npm ci && npx playwright install chromium",
+  "postStartCommand": "sudo /usr/local/bin/pare-feu.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": ["GitHub.copilot", "GitHub.copilot-chat", "dbaeumer.vscode-eslint", "esbenp.prettier-vscode"]
+    }
+  }
+}

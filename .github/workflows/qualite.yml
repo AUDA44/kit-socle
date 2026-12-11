@@ -1,0 +1,32 @@
+# Contrôle qualité complet à chaque push et pull request (équivaut à `npm run check:lot`).
+# Captures : tant que les références Linux (tests/e2e/__captures__/**-linux.png) ne sont pas committées,
+# chaque passage les crée sans comparer ; les télécharger depuis l'artefact « qualite » puis les committer.
+name: Qualité
+on:
+  push:
+  pull_request:
+jobs:
+  qualite:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Garde-fous sans tolérance : toute modification d'un contrôle doit avoir été validée par un humain.
+      - run: node tools/garde-fous.mjs --strict
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check:lot
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: qualite
+          path: |
+            test-results/
+            coverage/
+            tests/e2e/__captures__
+          if-no-files-found: ignore

@@ -1,0 +1,52 @@
+# Bouton « Déployer » (V2, serveur Linux joignable en SSH depuis GitHub). Modèle : la tâche S10 le copie dans
+# .github/workflows/ si le cadrage (D5) l'a choisi ; un humain valide alors le verrou des garde-fous.
+# Lancement : Actions › Déployer › Run workflow, saisir DEPLOYER. L'environnement GitHub « production » peut exiger
+# l'approbation d'un relecteur (Settings › Environments). Jamais déclenché par un commit.
+# Secrets : DEPLOIEMENT_SSH_CLE (clé privée dédiée), DEPLOIEMENT_SSH_HOTES (ligne known_hosts du serveur).
+# Variables : DEPLOIEMENT_SSH (compte@machine), DEPLOIEMENT_RACINE, DEPLOIEMENT_URL (facultative).
+name: Déployer
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Tapez DEPLOYER pour confirmer'
+        required: true
+      action:
+        description: 'deployer ou retour (version précédente)'
+        required: true
+        default: deployer
+        type: choice
+        options: [deployer, retour]
+concurrency: deploiement
+jobs:
+  deployer:
+    if: ${{ inputs.confirmation == 'DEPLOYER' }}
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/garde-fous.mjs --strict
+      - run: npx playwright install --with-deps chromium
+      - name: Clé SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$HOTES" > ~/.ssh/known_hosts
+        env:
+          CLE: ${{ secrets.DEPLOIEMENT_SSH_CLE }}
+          HOTES: ${{ secrets.DEPLOIEMENT_SSH_HOTES }}
+      - run: npm run deployer -- --oui ${{ inputs.action == 'retour' && '--retour' || '' }}
+        env:
+          DEPLOIEMENT_MODE: ssh
+          DEPLOIEMENT_SSH: ${{ vars.DEPLOIEMENT_SSH }}
+          DEPLOIEMENT_RACINE: ${{ vars.DEPLOIEMENT_RACINE }}
+          DEPLOIEMENT_URL: ${{ vars.DEPLOIEMENT_URL }}
+      - if: always()
+        run: rm -f ~/.ssh/id_ed25519

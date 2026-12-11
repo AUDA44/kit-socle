@@ -1,0 +1,132 @@
+/*
+ * Thème « Glassy » (glassmorphism). Garde la couleur primaire et la police du socle.
+ * Le flou n'est appliqué que par la classe .surface (surfaces principales) : jamais sur les lignes
+ * de liste, de tableau ou les cartes répétées (.surface-plate). Voir src/styles/themes/commun.css.
+ */
+[data-theme='glassy'] {
+  /* Clair */
+  --bg-degrade: none;
+  --bg: #edeff7;
+  --ink: #141833;
+  --muted: rgba(20, 24, 51, 0.68);
+  --accent: #4f46e5;
+  --on-accent: #ffffff;
+
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-opaque: rgba(255, 255, 255, 0.92);
+  --surface-plate: rgba(255, 255, 255, 0.62);
+  --surface-line: rgba(255, 255, 255, 0.85);
+  --surface-blur: blur(22px);
+  --surface-shadow: 0 10px 40px rgba(31, 38, 80, 0.12);
+  --radius-surface: 20px;
+  --line: rgba(20, 24, 51, 0.1);
+  --row-line: rgba(20, 24, 51, 0.08);
+
+  --side: var(--surface);
+  --side-ink: var(--ink);
+  --side-muted: var(--muted);
+  --side-line: var(--surface-line);
+
+  --field: rgba(255, 255, 255, 0.7);
+  --field-line: rgba(20, 24, 51, 0.14);
+
+  --positive: #0b7a4f;
+  --negative: #b42f2f;
+
+  --halo-1: color-mix(in srgb, var(--accent) 35%, transparent);
+  --halo-2: rgba(35, 169, 155, 0.28);
+  --halo-3: rgba(212, 98, 143, 0.22);
+
+  --font-body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --display-weight: 600;
+  --display-track: 0;
+  --r-panel: 22px;
+  --r-ctl: 12px;
+  --r-nav: 12px;
+  --r-avatar: 10px;
+  --r-logo: 10px;
+  --nav-bar: none;
+  --accent-glow: none;
+  --track: rgba(20, 24, 51, 0.08);
+  --chip: rgba(20, 24, 51, 0.06);
+  --chip-line: rgba(20, 24, 51, 0.12);
+  --chart-line: #4f46e5;
+  --chart-area: 0.3;
+  --chart-1: #4f46e5;
+  --chart-2: #0f8f82;
+  --chart-3: #b45309;
+  --chart-4: #be3f73;
+  --statut-ok-bg: rgba(11, 122, 79, 0.12);
+  --statut-ok-fg: #0b7a4f;
+  --statut-ok-bd: rgba(11, 122, 79, 0.3);
+  --statut-attente-bg: rgba(180, 83, 9, 0.12);
+  --statut-attente-fg: #92400e;
+  --statut-attente-bd: rgba(180, 83, 9, 0.3);
+  --statut-echec-bg: rgba(180, 47, 47, 0.1);
+  --statut-echec-fg: #b42f2f;
+  --statut-echec-bd: rgba(180, 47, 47, 0.3);
+  --nav-actif: rgba(79, 70, 229, 0.12);
+  --nav-actif-bord: rgba(79, 70, 229, 0.2);
+  --logo-bg: #4f46e5;
+  --logo-fg: #ffffff;
+  --progress: #4f46e5;
+}
+
+[data-theme='glassy'][data-mode='sombre'] {
+  --bg-degrade: none;
+  --bg: #0a0e1f;
+  --ink: #f4f5fb;
+  --muted: rgba(244, 245, 251, 0.86); /* 0,72 descendait à 3,98:1 sur les taches du décor (WCAG AA : 4,5) */
+  --accent: #818cf8;
+  --on-accent: #0a0e1f;
+
+  --surface: rgba(255, 255, 255, 0.07);
+  --surface-opaque: rgba(20, 25, 48, 0.94);
+  --surface-plate: rgba(255, 255, 255, 0.05);
+  --surface-line: rgba(255, 255, 255, 0.16);
+  --surface-blur: blur(22px);
+  --surface-shadow: 0 10px 40px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --radius-surface: 20px;
+  --line: rgba(255, 255, 255, 0.12);
+  --row-line: rgba(255, 255, 255, 0.08);
+
+  --side: var(--surface);
+  --side-ink: var(--ink);
+  --side-muted: var(--muted);
+  --side-line: var(--surface-line);
+
+  --field: rgba(255, 255, 255, 0.08);
+  --field-line: rgba(255, 255, 255, 0.18);
+
+  --positive: #6febb4;
+  --negative: #ff9b9b;
+
+  --halo-1: color-mix(in srgb, var(--accent) 50%, transparent);
+  --halo-2: rgba(35, 169, 155, 0.35);
+  --halo-3: rgba(212, 98, 143, 0.28);
+
+  --track: rgba(255, 255, 255, 0.1);
+  --chip: rgba(255, 255, 255, 0.1);
+  --chip-line: rgba(255, 255, 255, 0.18);
+  --chart-line: #818cf8;
+  --chart-area: 0.45;
+  --chart-1: #818cf8;
+  --chart-2: #5fd4c7;
+  --chart-3: #ffc56b;
+  --chart-4: #f08cb5;
+  --statut-ok-bg: rgba(111, 235, 180, 0.14);
+  --statut-ok-fg: #6febb4;
+  --statut-ok-bd: rgba(111, 235, 180, 0.35);
+  --statut-attente-bg: rgba(255, 197, 107, 0.14);
+  --statut-attente-fg: #ffc56b;
+  --statut-attente-bd: rgba(255, 197, 107, 0.35);
+  --statut-echec-bg: rgba(255, 155, 155, 0.14);
+  --statut-echec-fg: #ff9b9b;
+  --statut-echec-bd: rgba(255, 155, 155, 0.35);
+  --nav-actif: rgba(255, 255, 255, 0.12);
+  --nav-actif-bord: rgba(255, 255, 255, 0.18);
+  --logo-bg: #818cf8;
+  --logo-fg: #0a0e1f;
+  --progress: #818cf8;
+}

@@ -1,0 +1,500 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Avatar, cx, Dialog, Icon } from '@core/ui';
+import { registreActif, SECTIONS_MENU, type EntreeMenuEnregistree, type Registre } from '@core/registry';
+import { selectionnerPret, useApp } from '@core/store';
+import { useLecture } from './lecture';
+import type { Route } from './router';
+import { formatHash } from './router';
+import type { DonneesShell, EtatSynchro } from './shellData';
+import { NOM_APPLICATION, SOUS_TITRE_APPLICATION } from '@core/app/marque';
+import { deProjet, motProjet } from '@core/domain/parametres';
+import { initialeApplication } from './favicon';
+import { basculerSection, cleMenuPlie, deplierSectionActive, lireSectionsPliees, memoriserSectionsPliees } from './menuPliable';
+
+interface SectionAffichee {
+  titre: (typeof SECTIONS_MENU)[number];
+  entrees: readonly EntreeMenuEnregistree[];
+}
+
+/** Menu latéral construit depuis le registre : sections dans l'ordre de la maquette, sections vides omises. */
+export function sectionsMenu(registre: Registre = registreActif()): SectionAffichee[] {
+  return SECTIONS_MENU.map((titre) => ({ titre, entrees: registre.menu.filter((e) => e.section === titre) })).filter(
+    (s) => s.entrees.length > 0,
+  );
+}
+
+/** Routes pour lesquelles une entrée est active : `actifSur`, sinon les routes du module ayant le même chemin. */
+function routesActives(entree: EntreeMenuEnregistree, registre: Registre): readonly string[] {
+  return entree.actifSur ?? registre.routes.filter((r) => r.chemin === entree.chemin).map((r) => r.nom);
+}
+
+const POINT_SYNCHRO: Record<EtatSynchro, string> = {
+  ok: 'bg-side-ok',
+  attente: 'bg-st-jalon',
+  erreur: 'bg-st-retard',
+  demo: 'bg-st-avenir',
+};
+
+/** Routes dont le contenu est produit à chaque construction et ne peut pas avoir de capture de référence stable. */
+const ROUTES_CONTENU_GENERE = new Set(['qualite']); // écran du module optionnel Qualité
+
+function NavigationMobileNoel({ entrees, route }: { entrees: readonly EntreeMenuEnregistree[]; route: Route }) {
+  const [ouverte, setOuverte] = useState(false);
+  const principales = entrees.slice(0, 4);
+  const liens = (liste: readonly EntreeMenuEnregistree[]) =>
+    liste.map((e) => {
+      const actif = routesActives(e, registreActif()).includes(route.nom);
+      return (
+        <a
+          key={e.id}
+          href={formatHash(e.chemin)}
+          aria-current={actif ? 'page' : undefined}
+          className={cx(
+            'flex min-h-11 items-center gap-3 rounded-ctl px-3 text-[14px]',
+            actif ? 'bg-accent-soft text-accent-soft-ink' : 'text-ink-2 hover:bg-surface-hover',
+          )}
+          data-testid={`nav-mobile-${e.id}`}
+        >
+          <Icon nom={e.icone} taille={18} />
+          <span>{e.libelle}</span>
+        </a>
+      );
+    });
+  return (
+    <>
+      <nav className="noel-nav-mobile hidden" aria-label="Navigation mobile">
+        {principales.map((e) => {
+          const actif = routesActives(e, registreActif()).includes(route.nom);
+          return (
+            <a
+              key={e.id}
+              href={formatHash(e.chemin)}
+              aria-current={actif ? 'page' : undefined}
+              aria-label={e.libelle}
+              title={e.libelle}
+              data-testid={`nav-mobile-${e.id}`}
+              className={cx(
+                'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-ctl px-1 text-[10px]',
+                actif ? 'text-accent' : 'text-ink-2',
+              )}
+            >
+              <Icon nom={e.icone} taille={18} />
+              <span className="max-w-full truncate">{e.libelle}</span>
+            </a>
+          );
+        })}
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-ctl px-1 text-[10px] text-ink-2"
+          aria-expanded={ouverte}
+          aria-haspopup="dialog"
+          aria-label="Plus de pages"
+          onClick={() => setOuverte(true)}
+          data-testid="nav-mobile-plus"
+        >
+          <Icon nom="plus" taille={18} />
+          <span>Plus</span>
+        </button>
+      </nav>
+      <Dialog
+        ouvert={ouverte}
+        onFermer={() => setOuverte(false)}
+        titre="Navigation"
+        description={`Accéder aux autres pages de ${NOM_APPLICATION}.`}
+        data-testid="menu-noel-mobile-dialog"
+      >
+        <nav aria-label="Toutes les pages" className="flex flex-col gap-1">
+          {liens(entrees)}
+        </nav>
+      </Dialog>
+    </>
+  );
+}
+
+function SelecteurProjet({ donnees, onChoisir, reduit }: { donnees: DonneesShell; onChoisir: (code: string) => void; reduit: boolean }) {
+  const [ouvert, setOuvert] = useState(false);
+  const idMenu = useId();
+  const conteneur = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    const surClic = (e: MouseEvent) => {
+      if (!conteneur.current?.contains(e.target as Node)) setOuvert(false);
+    };
+    const surTouche = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOuvert(false);
+      }
+    };
+    document.addEventListener('mousedown', surClic);
+    document.addEventListener('keydown', surTouche, true);
+    conteneur.current?.querySelector<HTMLElement>('[role="menuitemradio"]')?.focus();
+    return () => {
+      document.removeEventListener('mousedown', surClic);
+      document.removeEventListener('keydown', surTouche, true);
+    };
+  }, [ouvert]);
+
+  // Un seul projet accessible (mot choisi dans src/parametres.ts) : nom affiché sans menu (rien à choisir).
+  if (donnees.projets.length <= 1) {
+    return (
+      <div
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-ctl border border-side-select-line bg-side-select px-3 text-[13px] text-side-ink-strong"
+        title={reduit ? donnees.projet.nom : undefined}
+        data-testid="espace-courant"
+      >
+        {reduit ? (
+          <>
+            <Icon nom="dossier" taille={18} />
+            <span className="sr-only">
+              {motProjet({ majuscule: true })} : {donnees.projet.nom}
+            </span>
+          </>
+        ) : (
+          <>
+            <span aria-hidden="true" className="h-2 w-2 flex-none rounded-full bg-side-ok" />
+            <span className="flex-1 truncate">
+              <span className="sr-only">{motProjet({ majuscule: true })} : </span>
+              {donnees.projet.nom}
+            </span>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div ref={conteneur} className="relative min-w-0 flex-1">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        aria-controls={ouvert ? idMenu : undefined}
+        aria-label={`${motProjet({ majuscule: true })} : ${donnees.projet.nom}. Changer ${deProjet()}`}
+        title={reduit ? donnees.projet.nom : undefined}
+        onClick={() => setOuvert((o) => !o)}
+        className="flex min-h-11 w-full items-center gap-2 rounded-ctl border border-side-select-line bg-side-select px-3 text-left text-[13px] text-side-ink-strong"
+        data-testid="selecteur-projet"
+      >
+        {reduit ? (
+          <Icon nom="dossier" taille={18} />
+        ) : (
+          <>
+            <span aria-hidden="true" className="h-2 w-2 flex-none rounded-full bg-side-ok" />
+            <span className="flex-1 truncate">{donnees.projet.nom}</span>
+            <Icon nom="chevron-bas" taille={14} epaisseur={2} />
+          </>
+        )}
+      </button>
+      {ouvert && (
+        <div
+          id={idMenu}
+          role="menu"
+          aria-label={motProjet({ pluriel: true, majuscule: true })}
+          className={cx(
+            'absolute left-0 top-full z-50 mt-1 flex flex-col gap-0.5 rounded-ctl border border-side-select-line bg-side-select p-1 shadow-pop',
+            reduit ? 'w-72 max-w-[80vw]' : 'right-0',
+          )}
+        >
+          {donnees.projets.map((p) => {
+            const actif = p.code === donnees.projet.code;
+            return (
+              <button
+                key={p.code}
+                type="button"
+                role="menuitemradio"
+                aria-checked={actif}
+                onClick={() => {
+                  onChoisir(p.code);
+                  setOuvert(false);
+                }}
+                className="flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-left text-[13px] text-side-ink hover:bg-side-hover hover:text-side-ink-strong"
+              >
+                <span className="w-4 flex-none">{actif && <Icon nom="coche" taille={14} epaisseur={2} />}</span>
+                <span className="flex-1 truncate">{p.nom}</span>
+                <span className="font-mono text-[11px] text-side-count">{p.code}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export interface ShellProps {
+  route: Route;
+  donnees: DonneesShell;
+  presentation: boolean;
+  onChoisirProjet: (code: string) => void;
+  onDeconnexion: () => void;
+  /** Ouvre « Changer le mot de passe » (compte connecté). */
+  onChangerMotDePasse?: () => void;
+  /** Ouvre le thème d'affichage et les préférences personnelles de confort visuel. */
+  onChoisirTheme?: () => void;
+  /** Entrées du menu affichées (droits du rôle courant) ; toutes par défaut. */
+  entreeVisible?: (entree: EntreeMenuEnregistree) => boolean;
+  children: ReactNode;
+}
+
+/** Coquille : menu latéral sombre + zone principale. */
+export function Shell({
+  route,
+  donnees,
+  presentation,
+  onChoisirProjet,
+  onDeconnexion,
+  onChangerMotDePasse,
+  onChoisirTheme,
+  entreeVisible = () => true,
+  children,
+}: ShellProps) {
+  const registre = registreActif();
+  const pret = useApp(selectionnerPret);
+  const etatLecture = useLecture();
+  /** Droit de la route (rôle) et, si l'entrée le déclare, sa condition propre (ex. profil du compte). */
+  const montree = (e: EntreeMenuEnregistree) => entreeVisible(e) && (e.visible?.(etatLecture) ?? true);
+  const [menuReduit, setMenuReduit] = useState(false);
+  const idSections = useId();
+  const sections = sectionsMenu(registre)
+    .map((s) => ({ ...s, entrees: s.entrees.filter(montree) }))
+    .filter((s) => s.entrees.length > 0);
+  const estActive = (e: EntreeMenuEnregistree) => routesActives(e, registre).includes(route.nom);
+  const sectionActive = sections.find((s) => s.entrees.some(estActive))?.titre ?? null;
+  /** Sections pliées : mémorisées par compte sur le poste ; celle de l'écran courant est dépliée à chaque arrivée. */
+  const cleMenu = cleMenuPlie(donnees.utilisateur?.login ?? donnees.utilisateur?.nom);
+  const [pli, setPli] = useState(() => ({
+    cle: cleMenu,
+    route: route.nom,
+    pliees: deplierSectionActive(lireSectionsPliees(cleMenu), sectionActive),
+  }));
+  if (pli.cle !== cleMenu || pli.route !== route.nom) {
+    const base = pli.cle !== cleMenu ? lireSectionsPliees(cleMenu) : pli.pliees;
+    setPli({ cle: cleMenu, route: route.nom, pliees: deplierSectionActive(base, sectionActive) });
+  }
+  const basculer = (titre: string) => {
+    const pliees = basculerSection(pli.pliees, titre);
+    memoriserSectionsPliees(cleMenu, pliees);
+    setPli({ ...pli, pliees });
+  };
+  /** Sous le nom du compte : libellé fourni par un module (ex. profil), sinon celui du rôle. */
+  const libelleCompte =
+    (pret ? registre.modules.map((m) => m.libelleCompte?.(etatLecture) ?? null).find((l) => l !== null) : null) ??
+    donnees.utilisateur?.role;
+
+  return (
+    <div className="socle-coquille flex min-h-screen flex-wrap bg-bg">
+      {/* Lien d'évitement (RGAA 12.7) : premier élément atteint au clavier. Le routage passe par le hash : le lien
+          garde href="#contenu" pour les aides techniques, mais le clic place le focus sans changer d'adresse. */}
+      <a
+        href="#contenu"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('contenu')?.focus();
+        }}
+        className="sr-only z-50 rounded-lg bg-surface px-3 py-2 text-[13px] font-medium text-ink shadow-md focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        data-testid="aller-au-contenu"
+      >
+        Aller au contenu
+      </a>
+      {!presentation && (
+        <nav
+          aria-label="Navigation principale"
+          id="navigation-principale"
+          className={cx(
+            'flex flex-col gap-0.5 bg-side py-[14px] text-side-ink',
+            menuReduit ? 'w-[72px] flex-none px-2' : 'flex-[1_1_236px] px-3',
+          )}
+          data-testid="menu-lateral"
+          data-surface="navigation"
+          data-reduit={menuReduit}
+        >
+          <div className={cx('flex flex-none items-center gap-2 pb-3 pt-1.5', menuReduit ? 'flex-col' : 'px-1')} data-testid="entete-menu">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <div
+                aria-hidden="true"
+                className="flex h-9 w-9 flex-none items-center justify-center rounded-ctl bg-accent text-[16px] font-bold text-accent-ink"
+                data-testid="logo-application"
+              >
+                {initialeApplication(NOM_APPLICATION)}
+              </div>
+              <div className={menuReduit ? 'sr-only' : 'flex flex-col'}>
+                <span className="text-[15px] font-semibold text-side-ink-strong">{NOM_APPLICATION}</span>
+                <span className="text-[12px] text-side-sub">{SOUS_TITRE_APPLICATION}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMenuReduit((actuel) => !actuel)}
+              aria-label={menuReduit ? 'Développer le menu' : 'Réduire le menu'}
+              title={menuReduit ? 'Développer le menu' : 'Réduire le menu'}
+              aria-expanded={!menuReduit}
+              aria-controls="navigation-principale"
+              className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg hover:bg-side-hover hover:text-side-ink-strong"
+              data-testid="basculer-menu"
+            >
+              <Icon nom={menuReduit ? 'chevron-droite' : 'chevron-gauche'} taille={18} />
+            </button>
+          </div>
+
+          <div className={cx('mx-1 mb-1.5 flex flex-none items-center gap-1.5', menuReduit && 'flex-col')} data-testid="outils-projet-menu">
+            <SelecteurProjet donnees={donnees} onChoisir={onChoisirProjet} reduit={menuReduit} />
+
+            {registre.modules.map((module) => {
+              const ActionCoquille = module.actionCoquille;
+              return ActionCoquille ? (
+                <div key={module.id} className="flex flex-none items-center justify-center">
+                  <ActionCoquille />
+                </div>
+              ) : null;
+            })}
+          </div>
+
+          <div className="liens-menu" data-testid="liens-menu">
+            {sections.map((section, i) => {
+              const liens = section.entrees.map((e) => {
+                const actif = estActive(e);
+                const compteur = pret ? (e.compteur?.(etatLecture) ?? undefined) : undefined;
+                return (
+                  <a
+                    key={e.id}
+                    href={formatHash(e.chemin)}
+                    aria-current={actif ? 'page' : undefined}
+                    aria-label={menuReduit ? e.libelle : undefined}
+                    title={menuReduit ? e.libelle : undefined}
+                    data-testid={`nav-${e.id}`}
+                    className={cx(
+                      'flex min-h-10 items-center gap-2.5 rounded-ctl px-3 text-[14px] no-underline transition-colors duration-200 hover:text-side-ink-strong',
+                      menuReduit && 'justify-center',
+                      actif
+                        ? 'bg-side-active text-side-ink-strong shadow-[inset_0_0_0_1px_var(--side-active-ring)]'
+                        : 'text-side-ink hover:bg-side-hover',
+                    )}
+                  >
+                    <Icon nom={e.icone} taille={18} />
+                    <span className={menuReduit ? 'sr-only' : undefined}>{e.libelle}</span>
+                    {!menuReduit && compteur !== undefined && (
+                      <span className="ml-auto font-mono text-[12px] text-side-count" data-testid={`compteur-${e.id}`}>
+                        {compteur}
+                      </span>
+                    )}
+                  </a>
+                );
+              });
+              // Section d'une seule entrée du même nom (Accueil) : l'entrée seule, sans en-tête à plier.
+              if (section.entrees.length === 1 && section.entrees[0]!.libelle === section.titre) {
+                return liens;
+              }
+              const pliee = pli.pliees.has(section.titre);
+              const idListe = `${idSections}-section-${i}`;
+              return [
+                <button
+                  key={`${section.titre}-entete`}
+                  type="button"
+                  aria-expanded={!pliee}
+                  aria-controls={idListe}
+                  title={menuReduit ? `${section.titre} (${pliee ? 'déplier' : 'replier'})` : undefined}
+                  onClick={() => basculer(section.titre)}
+                  className={cx(
+                    'menu-section flex w-full items-center rounded-ctl text-side-sec hover:bg-side-hover hover:text-side-ink-strong',
+                    menuReduit
+                      ? 'mt-3 min-h-6 justify-center gap-1.5'
+                      : 'mt-1.5 min-h-8 gap-2.5 px-3 text-[11px] uppercase tracking-[0.08em]',
+                  )}
+                  data-testid={`section-${section.titre}`}
+                >
+                  {menuReduit ? <span className="sr-only">{section.titre}</span> : section.titre}
+                </button>,
+                pliee ? (
+                  <div key={`${section.titre}-liste`} id={idListe} hidden />
+                ) : (
+                  <div key={`${section.titre}-liste`} id={idListe} className="flex flex-col gap-0.5" data-testid={`liste-${section.titre}`}>
+                    {liens}
+                  </div>
+                ),
+              ];
+            })}
+          </div>
+
+          <div
+            className={cx(
+              'mt-auto flex flex-none flex-col gap-2.5 border-t border-side-line pb-1 pt-3.5',
+              menuReduit ? 'items-center' : 'px-3',
+            )}
+          >
+            <div className="flex items-center gap-2 text-[12px] text-side-count" data-testid="etat-synchro" title={donnees.synchro.libelle}>
+              <span aria-hidden="true" className={cx('h-2 w-2 flex-none rounded-full', POINT_SYNCHRO[donnees.synchro.etat])} />
+              <span className={menuReduit ? 'sr-only' : undefined}>{donnees.synchro.libelle}</span>
+            </div>
+            <div className={cx('flex items-center gap-2.5', menuReduit && 'flex-col')}>
+              {donnees.utilisateur ? (
+                <>
+                  <Avatar nom={donnees.utilisateur.nom} couleur="bg-accent" bordure="border-side" />
+                  <div className={menuReduit ? 'sr-only' : 'flex min-w-0 flex-1 flex-col'}>
+                    <span className="truncate text-[13px] text-side-ink-strong">{donnees.utilisateur.nom}</span>
+                    <span className="truncate text-[12px] text-side-sub" title={libelleCompte} data-testid="libelle-compte">
+                      {libelleCompte}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <span className="flex-1 text-[13px] text-side-sub">Non connecté</span>
+              )}
+              {donnees.utilisateur && onChoisirTheme && (
+                <button
+                  type="button"
+                  onClick={onChoisirTheme}
+                  aria-label="Thème d’affichage"
+                  title="Thème d’affichage"
+                  className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg text-side-ink hover:bg-side-hover hover:text-side-ink-strong"
+                  data-testid="choisir-theme"
+                >
+                  <Icon nom="palette" taille={18} />
+                </button>
+              )}
+              {donnees.utilisateur && onChangerMotDePasse && (
+                <button
+                  type="button"
+                  onClick={onChangerMotDePasse}
+                  aria-label="Changer le mot de passe"
+                  title="Changer le mot de passe"
+                  className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg text-side-ink hover:bg-side-hover hover:text-side-ink-strong"
+                  data-testid="changer-mot-de-passe"
+                >
+                  <Icon nom="verrou" taille={18} />
+                </button>
+              )}
+              {donnees.utilisateur && (
+                <button
+                  type="button"
+                  onClick={onDeconnexion}
+                  aria-label="Se déconnecter"
+                  title="Se déconnecter"
+                  className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg text-side-ink hover:bg-side-hover hover:text-side-ink-strong"
+                  data-testid="deconnexion"
+                >
+                  <Icon nom="deconnexion" taille={18} />
+                </button>
+              )}
+            </div>
+          </div>
+        </nav>
+      )}
+
+      <main
+        className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 px-8 pb-14 pt-6 outline-none"
+        id="contenu"
+        tabIndex={-1}
+        data-testid="contenu"
+        // Écrans dont tout le contenu vient d'un rapport réécrit à chaque construction (module optionnel Qualité) :
+        // masqués dans les captures de référence (mécanisme prévu par le test des captures), contrôlés pour le reste.
+        data-capture-masque={ROUTES_CONTENU_GENERE.has(route.nom) ? '' : undefined}
+      >
+        {children}
+      </main>
+      <NavigationMobileNoel entrees={sections.flatMap((section) => section.entrees)} route={route} />
+    </div>
+  );
+}

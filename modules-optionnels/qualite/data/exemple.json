@@ -1,0 +1,460 @@
+{
+  "format": 1,
+  "date": "2026-11-20",
+  "commit": "4aac9c8",
+  "modifsNonCommitees": false,
+  "application": "Application exemple",
+  "variante": "v1",
+  "versionLivree": "4aac9c8",
+  "livreAvecModifs": false,
+  "domaines": [
+    {
+      "id": "securite",
+      "limite": "Pas un test d’intrusion.",
+      "controles": [
+        {
+          "id": "droits-profils",
+          "nom": "Droits par profil",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "48 tests : chaque rôle voit et modifie seulement ce qu’il doit.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "audit-dependances",
+          "nom": "Dépendances sans faille connue",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Audit du 20/11 : aucune alerte haute ou critique.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "csp",
+          "nom": "Politique de sécurité du contenu",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Aucune ressource externe autorisée, scripts en ligne contrôlés.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "secrets",
+          "nom": "Aucun secret dans le dépôt",
+          "statut": "ok",
+          "fiabilite": "heuristique",
+          "detail": "Aucune clé ni mot de passe détecté dans les fichiers suivis.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "duree-session",
+          "nom": "Durée de session",
+          "statut": "ameliorer",
+          "fiabilite": "heuristique",
+          "detail": "Session de 12 h : 8 h conseillées sur un poste partagé.",
+          "preconisation": "Passer la durée de session à 8 h.",
+          "ou": "Administration › Paramètres",
+          "effort": "faible"
+        },
+        {
+          "id": "mots-de-passe",
+          "nom": "Politique de mots de passe",
+          "statut": "ameliorer",
+          "fiabilite": "declaratif",
+          "detail": "À confirmer avec la sécurité de l’entreprise.",
+          "preconisation": "Faire valider la longueur minimale et le renouvellement.",
+          "ou": "Cadrage › sécurité",
+          "effort": "faible"
+        }
+      ]
+    },
+    {
+      "id": "rgpd",
+      "limite": "Registre préparatoire : validation du DPO.",
+      "controles": [
+        {
+          "id": "base-legale",
+          "nom": "Base légale",
+          "statut": "nonconforme",
+          "fiabilite": "declaratif",
+          "detail": "Encore « à confirmer » dans le registre.",
+          "preconisation": "Faire valider la base légale par le DPO et la reporter au registre.",
+          "ou": "docs/rgpd/REGISTRE.md",
+          "effort": "faible"
+        },
+        {
+          "id": "purge-journal",
+          "nom": "Purge du journal",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Entrées de plus de 24 mois supprimées.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "traceurs",
+          "nom": "Aucun traceur ni service tiers",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Aucune requête externe sur les 9 écrans.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "contacts-dpo",
+          "nom": "Contacts DPO et responsable",
+          "statut": "ameliorer",
+          "fiabilite": "declaratif",
+          "detail": "À renseigner avant la mise en service.",
+          "preconisation": "Renseigner les deux contacts dans le registre.",
+          "ou": "docs/rgpd/REGISTRE.md",
+          "effort": "faible"
+        },
+        {
+          "id": "droit-acces",
+          "nom": "Droit d’accès",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Export des données d’une personne testé de bout en bout.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "duree-conservation",
+          "nom": "Durées de conservation",
+          "statut": "nonconforme",
+          "fiabilite": "declaratif",
+          "detail": "Aucune durée de conservation validée pour les commentaires.",
+          "preconisation": "Fixer une durée par catégorie de données et la faire valider par le DPO.",
+          "ou": "docs/rgpd/REGISTRE.md",
+          "effort": "moyen"
+        }
+      ]
+    },
+    {
+      "id": "accessibilite",
+      "limite": "Audit RGAA humain à prévoir.",
+      "controles": [
+        {
+          "id": "wcag",
+          "nom": "WCAG A et AA",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "9 écrans, 4 thèmes, clair et sombre : aucune erreur détectée.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "clavier",
+          "nom": "Navigation au clavier",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Lien d’évitement, focus visible, aucun piège.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "cibles",
+          "nom": "Taille des cibles",
+          "statut": "ok",
+          "fiabilite": "heuristique",
+          "detail": "Boutons principaux de 44 px, autres cibles de 24 px au moins.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "mouvement",
+          "nom": "Mouvement réduit",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Les animations sont coupées avec la préférence système.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "declaration-a11y",
+          "nom": "Déclaration d’accessibilité",
+          "statut": "ameliorer",
+          "fiabilite": "declaratif",
+          "detail": "Générée, à compléter après l’audit.",
+          "preconisation": "Compléter la déclaration après l’audit RGAA.",
+          "ou": "docs/accessibilite/DECLARATION.md",
+          "effort": "moyen"
+        }
+      ]
+    },
+    {
+      "id": "sobriete",
+      "limite": "Note EcoIndex : extension GreenIT-Analysis.",
+      "controles": [
+        {
+          "id": "elements",
+          "nom": "Éléments par écran",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "368 au plus pour un budget de 1000.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "requetes",
+          "nom": "Requêtes par écran",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "1 requête pour un budget de 10.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "poids",
+          "nom": "Poids du fichier",
+          "statut": "ameliorer",
+          "fiabilite": "verifie",
+          "detail": "3,77 Mo pour 4,5 Mo autorisés : à surveiller.",
+          "preconisation": "Retirer les polices et icônes inutilisées avant le prochain lot.",
+          "ou": "vite.config.ts",
+          "effort": "moyen"
+        },
+        {
+          "id": "images",
+          "nom": "Images optimisées",
+          "statut": "ok",
+          "fiabilite": "heuristique",
+          "detail": "Aucune image bitmap de plus de 100 Ko.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        }
+      ]
+    },
+    {
+      "id": "compatibilite",
+      "limite": "Firefox et Safari non testés.",
+      "controles": [
+        {
+          "id": "edge-chrome",
+          "nom": "Edge et Chrome",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "26 parcours de bout en bout.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "autres-navigateurs",
+          "nom": "Autres navigateurs",
+          "statut": "ameliorer",
+          "fiabilite": "indicatif",
+          "detail": "À vérifier si le parc en compte.",
+          "preconisation": "Lancer les parcours sur Firefox si le parc l’exige.",
+          "ou": "playwright.config.ts",
+          "effort": "moyen"
+        },
+        {
+          "id": "ouverture-fichier",
+          "nom": "Ouverture depuis un dossier partagé",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Ouverture en file:// contrôlée à chaque lot.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        }
+      ]
+    },
+    {
+      "id": "dependances",
+      "limite": "Valable à la date de mesure.",
+      "controles": [
+        {
+          "id": "versions-figees",
+          "nom": "Versions figées",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Verrou des versions et overrides contrôlés.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "skills",
+          "nom": "Skills vérifiés",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Empreintes conformes au verrou.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "licences",
+          "nom": "Licences compatibles",
+          "statut": "ok",
+          "fiabilite": "heuristique",
+          "detail": "Aucune licence copyleft forte parmi les dépendances.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "obsolescence",
+          "nom": "Dépendances à jour",
+          "statut": "ok",
+          "fiabilite": "heuristique",
+          "detail": "Aucune version majeure de retard sur les dépendances directes.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        }
+      ]
+    },
+    {
+      "id": "robustesse",
+      "limite": "Mutation testing à la demande (npm run mutation).",
+      "controles": [
+        {
+          "id": "restauration",
+          "nom": "Restauration de sauvegarde",
+          "statut": "nonconforme",
+          "fiabilite": "verifie",
+          "detail": "Échoue sur une fiche archivée depuis le lot 3.",
+          "preconisation": "Corriger la reprise des fiches archivées, puis relancer le test.",
+          "ou": "src/core/data/sauvegarde.ts",
+          "effort": "moyen"
+        },
+        {
+          "id": "regles-metier",
+          "nom": "Règles métier couvertes",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "94 % des règles testées (seuil 90 %).",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "parcours",
+          "nom": "Parcours principaux",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "26 parcours verts.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "conflits",
+          "nom": "Écritures concurrentes",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Les conflits de version sont détectés et signalés.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "donnees-invalides",
+          "nom": "Données invalides",
+          "statut": "ameliorer",
+          "fiabilite": "heuristique",
+          "detail": "Un fichier JSON tronqué affiche une erreur générique.",
+          "preconisation": "Afficher le nom du fichier en cause et proposer la restauration.",
+          "ou": "src/core/data/lecture.ts",
+          "effort": "fort"
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "limite": "Juge la forme, pas la conception.",
+      "controles": [
+        {
+          "id": "typage-lint",
+          "nom": "Typage et lint",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Aucune erreur.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "frontieres",
+          "nom": "Frontières entre modules",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Aucun import interdit.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "format",
+          "nom": "Mise en forme",
+          "statut": "ok",
+          "fiabilite": "verifie",
+          "detail": "Tous les fichiers sont formatés.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        },
+        {
+          "id": "code-mort",
+          "nom": "Code inutilisé",
+          "statut": "ok",
+          "fiabilite": "heuristique",
+          "detail": "Aucun export inutilisé détecté.",
+          "preconisation": null,
+          "ou": null,
+          "effort": null
+        }
+      ]
+    }
+  ],
+  "precedent": {
+    "date": "2026-11-06",
+    "commit": "91be0d2",
+    "scores": {
+      "securite": 80,
+      "rgpd": 60,
+      "accessibilite": 79,
+      "sobriete": 90,
+      "compatibilite": 88,
+      "dependances": 100,
+      "robustesse": 86,
+      "code": 100
+    }
+  },
+  "sobriete": {
+    "poidsOuvertureOctets": 3953132,
+    "ajoutMaxOctets": 0,
+    "ecrans": 9
+  },
+  "rgaa": {
+    "referentiel": "RGAA 4.1.2",
+    "total": 106,
+    "conformes": 40,
+    "nonConformes": 0,
+    "nonApplicables": 20,
+    "aTester": 46,
+    "taux": 100,
+    "etat": "en-cours",
+    "nonConformites": []
+  }
+}

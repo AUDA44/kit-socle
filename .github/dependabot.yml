@@ -1,0 +1,29 @@
+# Mises à jour hebdomadaires (lundi) des dépendances npm et des actions GitHub, regroupées pour limiter le bruit.
+# Toute montée de version modifie package.json / le verrou : elle passe par la validation humaine des garde-fous.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dépendances
+    groups:
+      dependances-mineures:
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dépendances
+    groups:
+      actions-github:
+        patterns:
+          - '*'

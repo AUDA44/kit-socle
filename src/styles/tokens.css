@@ -1,0 +1,39 @@
+/* Jetons de design. Les couleurs de surface, de texte et d'accent dépendent du thème et du mode :
+   voir src/styles/themes/ (un fichier par thème) et src/core/themes (registre). */
+@import './themes/classique.css';
+@import './themes/glassy.css';
+@import './themes/catalogue.genere.css';
+@import './themes/commun.css';
+
+:root {
+  /* Statuts du planning */
+  --st-planifie: #7b8aa5;
+  --st-avenir: #a855f7;
+  --st-encours: #2f7cf6;
+  --st-retard: #ef4444;
+  --st-termine: #10b981;
+  --st-jalon: #f59e0b;
+
+  /* Phases des tickets */
+  --ph-atraiter: #64748b;
+  --ph-attente: #d97706;
+  --ph-encours: #2563eb;
+  --ph-termine: #059669;
+  --ph-abandon: #374151;
+
+  /* Natures */
+  --nat-anomalie: #1d4ed8;
+  --nat-demande: #c2410c;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

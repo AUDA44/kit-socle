@@ -1,0 +1,109 @@
+/*
+ * Règles communes à tous les thèmes. Les composants n'écrivent jamais de fond, bordure, ombre,
+ * rayon ou flou en dur : ils utilisent ces classes et les variables du thème.
+ *   .surface        surfaces principales (cartes, menu, en-tête, popovers, dialogues, toasts) : flou du thème
+ *   .surface-plate  éléments répétés (lignes, cartes de kanban, barres de Gantt) : JAMAIS de flou
+ *   .champ          champs et boutons secondaires
+ */
+.surface {
+  background: var(--surface);
+  border: 1px solid var(--surface-line);
+  border-radius: var(--radius-surface);
+  box-shadow: var(--surface-shadow);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+}
+
+/* Couche flottante (tiroir, dialogue) : même verre, fond presque opaque pour que la page dessous ne se lise pas au travers. */
+.surface.surface-flottante {
+  background: var(--surface-opaque);
+}
+
+.surface-plate {
+  background: var(--surface-plate);
+  border: 1px solid var(--surface-line);
+  border-radius: calc(var(--radius-surface) - 6px);
+}
+
+.champ {
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  color: var(--ink);
+}
+
+/* Navigateur sans backdrop-filter : fond plus opaque. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .surface {
+    background: var(--surface-opaque);
+  }
+}
+
+/* Transparence réduite : demandée par le poste, ou imposée par l'administrateur. */
+@media (prefers-reduced-transparency: reduce) {
+  .surface {
+    background: var(--surface-opaque);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .decor-halos {
+    display: none;
+  }
+}
+[data-transparence='reduite'] .surface {
+  background: var(--surface-opaque);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-transparence='reduite'] .decor-halos {
+  display: none;
+}
+
+/* Halos décoratifs : fixes, derrière le contenu, sans interaction. Affichés seulement si le thème les déclare. */
+.decor-halos {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.decor-halos > span {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+}
+.decor-halos > span:nth-child(1) {
+  width: 620px;
+  height: 620px;
+  top: -200px;
+  left: -160px;
+  background: var(--halo-1);
+}
+.decor-halos > span:nth-child(2) {
+  width: 560px;
+  height: 560px;
+  top: 30%;
+  right: -180px;
+  background: var(--halo-2);
+}
+.decor-halos > span:nth-child(3) {
+  width: 520px;
+  height: 520px;
+  bottom: -220px;
+  left: 32%;
+  background: var(--halo-3);
+}
+
+/* Impression : toujours sobre, quel que soit le thème. */
+@media print {
+  .decor-halos {
+    display: none;
+  }
+  .surface,
+  .surface-plate {
+    background: #ffffff;
+    border-color: #cccccc;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

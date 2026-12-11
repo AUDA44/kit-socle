@@ -1,0 +1,3 @@
+Cadre une nouvelle application sur le socle de ce dépôt. Si tu n'es pas l'agent Cadreur, lis `.github/agents/cadreur.agent.md` et applique-le à la lettre (le modèle ne bascule alors pas : Claude Opus 5.5 conseillé pour le cadrage, Claude Sonnet 5.5 pour la construction).
+
+Ma description de départ (facultative, fonctionnalités en vrac acceptées) :

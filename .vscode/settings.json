@@ -1,0 +1,60 @@
+{
+  // Laisse l'agent enchaîner longtemps sans demander « Continuer ? ».
+  "chat.agent.maxRequests": 1000,
+  // Fichiers d'instructions et de prompts du dépôt.
+  "chat.promptFiles": true,
+  "github.copilot.chat.codeGeneration.useInstructionFiles": true,
+  // Pas d'approbation globale : seules les commandes de la liste blanche ci-dessous
+  // s'exécutent sans confirmation. Tout le reste (outils, commandes inconnues) demande confirmation.
+  // Option complémentaire possible : "chat.agent.sandbox.enabled": true (exécution des commandes dans un bac à sable).
+  "chat.tools.global.autoApprove": false,
+  // Éditions toujours soumises à approbation : note du dernier contrôle complet (écrite seulement par npm run check:tache) et verrou des garde-fous.
+  "chat.tools.edits.autoApprove": {
+    "**/node_modules/.cache/kit-socle/**": false,
+    "**/garde-fous.lock.json": false,
+  },
+  // Liste blanche des commandes terminal. Clé = commande ou expression régulière entre barres obliques.
+  // true = exécution sans confirmation ; false = confirmation toujours demandée.
+  "chat.tools.terminal.autoApprove": {
+    // Autorisées : cycle de développement et de contrôle
+    "/^npm (ci|install|test)$/": true,
+    "/^npm run [\\w:-]+( -- .*)?$/": true,
+    // Outils du kit nommés un par un : un fichier ajouté par l'agent dans tools/ ne s'exécute pas sans accord.
+    "/^node tools\\/(appliquer-variante|nouveau-module|importer-themes|garde-fous|tracabilite|verifier-skills|budget|csp|installer-hooks|controles-lot)\\.mjs( [^;&|]*)?$/": true,
+    "/^node scripts\\/(rename-output|livrer)\\.mjs$/": true,
+    "/^npx (playwright test|vitest|tsc|depcruise|stryker run)\\b/": true,
+    "/^git (status|add|commit|diff|log|show|restore|stash|branch|switch|checkout -b|rev-parse)\\b/": true,
+    "/^git tag lot-[a-z0-9-]+-debut$/": true,
+    // Autorisées : lecture seule
+    "/^(ls|dir|cat|type|pwd|Get-Content|Get-ChildItem|Select-String|rg|findstr|head|tail|wc)\\b/": true,
+    // Toujours confirmées : suppression, réseau, publication, installation de paquets
+    "/^(rm|del|rmdir|Remove-Item|rd)\\b/": false,
+    "/\\b(curl|wget|Invoke-WebRequest|iwr|Invoke-RestMethod|irm|ssh|scp)\\b/": false,
+    "/^git push\\b/": false,
+    "/^npm (publish|(i|install|add|ci)\\s+\\S)/": false,
+    // Toujours confirmé : déploiement réel (l'essai à blanc « npm run deployer -- --essai » reste autorisé)
+    "/(^|[;&|]\\s*)(\\S+=\\S*\\s+)*(npx\\s+)?(npm\\s+(run|run-script)\\s+deployer|node\\s+\\S*deployer(\\.mjs)?)(?!(\\.mjs)?\\s+(--\\s+)?--essai$)|node\\s+\\S*deploiement(-cible)?\\.mjs/": false,
+    "/^npx (?!playwright test|vitest|tsc|depcruise|stryker run)/": false,
+    // Toujours confirmées : réglages GitHub, approbation et lancement direct du déploiement (passer par npm run deployer:github)
+    "/(^|[;&|]\\s*)gh\\s+(api|workflow|secret|variable|repo\\s+(edit|delete))\\b/": false,
+    // Toujours confirmées : contournement des contrôles et des garde-fous
+    "/(^|\\s)--no-v[a-z-]*(?=\\s|$)/": false,
+    // Guillemets ou échappements collés à une option (« "--no-verify" », « -''n », « --vali''der ») : le shell les retire,
+    // la liste blanche ne les verrait pas. Confirmation demandée (un message de commit comme "F03-corr : …" n'est pas concerné).
+    "/(^|\\s)[\"']+-|(^|\\s)-[^\\s\"']*[\"']|''|\"\"|\\\\/": false,
+    // Toujours confirmée : écriture de la note du dernier contrôle complet (seul tools/verification-tache.mjs l'écrit)
+    "/controle-complet\\.json/": false,
+    "/\\bcore\\.hooksPath\\b/i": false,
+    "/^git commit\\b.*\\s-[a-zA-Z]*n[a-zA-Z]*\\b/": false,
+    "/^git (config|reset --hard|clean|update-ref|filter-branch|rebase)\\b/": false,
+    "/^npm (config|set|pkg)\\b/": false,
+    "/garde-fous:valider|garde-fous(\\.mjs)?\\b.*--valider/": false,
+    "/\\b(GARDE_FOUS_VALIDE|GARDE_FOUS_HORS_TERMINAL|GITHUB_ACTIONS|HUSKY|SKIP)\\b\\s*=/": false,
+    // Toujours confirmées : écriture des réglages de l'agent et du dépôt, exécution indirecte par un shell
+    "/(\\.claude|\\.vscode|\\.git)[\\\\/]/": false,
+    "/^(bash|sh|zsh|cmd|powershell|pwsh)\\b.*\\s(-c|\\/c|-Command)\\b/i": false
+  },
+  "editor.formatOnSave": true,
+  "files.eol": "\n",
+  "typescript.tsdk": "node_modules/typescript/lib"
+}

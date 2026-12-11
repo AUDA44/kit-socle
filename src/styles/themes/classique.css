@@ -1,0 +1,131 @@
+/*
+ * Thème « Classique » : le style d'origine du socle, inchangé.
+ * Chaque thème définit TOUTES les variables listées dans src/core/themes/variables.ts
+ * pour ses deux modes (le test themes.test.ts le vérifie).
+ */
+[data-theme='classique'] {
+  --bg-degrade: none;
+  --bg: #f3f4f9;
+  --ink: #151a2d;
+  --muted: #586079;
+  --accent: #4f46e5;
+  --on-accent: #ffffff;
+
+  --surface: #ffffff;
+  --surface-opaque: #ffffff;
+  --surface-plate: #ffffff;
+  --surface-line: #e2e5ef;
+  --surface-blur: none;
+  --surface-shadow: 0 1px 2px rgba(21, 26, 45, 0.06);
+  --radius-surface: 16px;
+  --line: #e2e5ef;
+  --row-line: #eef0f6;
+
+  --side: #12152a;
+  --side-ink: #e8eaf6;
+  --side-muted: rgba(232, 234, 246, 0.66);
+  --side-line: rgba(255, 255, 255, 0.08);
+
+  --field: #ffffff;
+  --field-line: #d5d9e6;
+
+  --positive: #047857;
+  --negative: #b91c1c;
+
+  --halo-1: transparent;
+  --halo-2: transparent;
+  --halo-3: transparent;
+
+  --font-body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --display-weight: 600;
+  --display-track: 0;
+  --r-panel: 16px;
+  --r-ctl: 10px;
+  --r-nav: 10px;
+  --r-avatar: 50%;
+  --r-logo: 10px;
+  --nav-bar: none;
+  --accent-glow: none;
+  --track: #e9ebf3;
+  --chip: #eef0f8;
+  --chip-line: #e2e5ef;
+  --chart-line: #4f46e5;
+  --chart-area: 0.2;
+  --chart-1: #4f46e5;
+  --chart-2: #0f9f8f;
+  --chart-3: #b45309;
+  --chart-4: #9333ea;
+  --statut-ok-bg: #ecfdf5;
+  --statut-ok-fg: #047857;
+  --statut-ok-bd: #a7f3d0;
+  --statut-attente-bg: #fffbeb;
+  --statut-attente-fg: #92400e;
+  --statut-attente-bd: #fde68a;
+  --statut-echec-bg: #fef2f2;
+  --statut-echec-fg: #b91c1c;
+  --statut-echec-bd: #fecaca;
+  --nav-actif: rgba(129, 140, 248, 0.22);
+  --nav-actif-bord: transparent;
+  --logo-bg: #4f46e5;
+  --logo-fg: #ffffff;
+  --progress: #4f46e5;
+}
+
+[data-theme='classique'][data-mode='sombre'] {
+  --bg-degrade: none;
+  --bg: #0e1020;
+  --ink: #e8eaf6;
+  --muted: #a3a9c9;
+  --accent: #818cf8;
+  --on-accent: #0e1020;
+
+  --surface: #171a2e;
+  --surface-opaque: #171a2e;
+  --surface-plate: #171a2e;
+  --surface-line: #2a2f4d;
+  --surface-blur: none;
+  --surface-shadow: none;
+  --radius-surface: 16px;
+  --line: #2a2f4d;
+  --row-line: #22263f;
+
+  --side: #0a0c18;
+  --side-ink: #e8eaf6;
+  --side-muted: rgba(232, 234, 246, 0.66);
+  --side-line: rgba(255, 255, 255, 0.06);
+
+  --field: #1d2138;
+  --field-line: #2f3557;
+
+  --positive: #34d399;
+  --negative: #f87171;
+
+  --halo-1: transparent;
+  --halo-2: transparent;
+  --halo-3: transparent;
+
+  --track: #262b47;
+  --chip: #22263f;
+  --chip-line: #2a2f4d;
+  --chart-line: #818cf8;
+  --chart-area: 0.25;
+  --chart-1: #818cf8;
+  --chart-2: #2dd4bf;
+  --chart-3: #fbbf24;
+  --chart-4: #c084fc;
+  --statut-ok-bg: rgba(52, 211, 153, 0.14);
+  --statut-ok-fg: #6ee7b7;
+  --statut-ok-bd: rgba(52, 211, 153, 0.35);
+  --statut-attente-bg: rgba(251, 191, 36, 0.14);
+  --statut-attente-fg: #fcd34d;
+  --statut-attente-bd: rgba(251, 191, 36, 0.35);
+  --statut-echec-bg: rgba(248, 113, 113, 0.14);
+  --statut-echec-fg: #fca5a5;
+  --statut-echec-bd: rgba(248, 113, 113, 0.35);
+  --nav-actif: rgba(129, 140, 248, 0.2);
+  --nav-actif-bord: transparent;
+  --logo-bg: #818cf8;
+  --logo-fg: #0e1020;
+  --progress: #818cf8;
+}

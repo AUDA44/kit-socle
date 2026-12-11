@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "aide": "Catalogue des modèles d'IA et règles par agent, lus par « npm run modeles ». Ajouter un modèle : une entrée dans « modeles » (niveau eleve, moyen ou faible ; teste false tant qu'il n'a pas été essayé avec le kit). Fichier protégé : validation par « npm run garde-fous:valider ».",
+  "modeles": {
+    "opus-5-5": {
+      "nom": "Claude Opus 5.5",
+      "copilot": "Claude Opus 5.5 (copilot)",
+      "claude": "opus",
+      "niveau": "eleve",
+      "cout": "eleve",
+      "teste": true,
+      "secours": "opus-5"
+    },
+    "opus-5": {
+      "nom": "Claude Opus 5",
+      "copilot": "Claude Opus 5 (copilot)",
+      "claude": "claude-opus-5",
+      "niveau": "eleve",
+      "cout": "eleve",
+      "teste": true
+    },
+    "sonnet-5-5": {
+      "nom": "Claude Sonnet 5.5",
+      "copilot": "Claude Sonnet 5.5 (copilot)",
+      "claude": "sonnet",
+      "niveau": "moyen",
+      "cout": "moyen",
+      "teste": true,
+      "secours": "sonnet-5"
+    },
+    "sonnet-5": {
+      "nom": "Claude Sonnet 5",
+      "copilot": "Claude Sonnet 5 (copilot)",
+      "claude": "claude-sonnet-5",
+      "niveau": "moyen",
+      "cout": "moyen",
+      "teste": true
+    },
+    "haiku-5-5": {
+      "nom": "Claude Haiku 5.5",
+      "copilot": "Claude Haiku 5.5 (copilot)",
+      "claude": "haiku",
+      "niveau": "faible",
+      "cout": "faible",
+      "teste": false
+    },
+    "fable-5-1": {
+      "nom": "Claude Fable 5.1",
+      "copilot": null,
+      "claude": "claude-fable-5-1",
+      "niveau": "eleve",
+      "cout": "tres-eleve",
+      "teste": false,
+      "saisieManuelle": true
+    }
+  },
+  "roles": {
+    "cadreur": { "libelle": "Cadreur (chef de projet)", "minimum": "moyen", "proposes": ["opus-5-5", "sonnet-5-5"] },
+    "constructeur": { "libelle": "Constructeur (développeur)", "minimum": "moyen", "proposes": ["sonnet-5-5", "opus-5-5"] },
+    "expert": { "libelle": "Expert (tâches à risque)", "minimum": "eleve", "proposes": ["opus-5-5", "opus-5"] },
+    "designer": { "libelle": "Designer", "minimum": "eleve", "proposes": ["opus-5-5", "opus-5"] },
+    "relecteur": { "libelle": "Relecteur (contrôleur qualité)", "minimum": "eleve", "proposes": ["opus-5-5", "opus-5"] }
+  },
+  "selection": {
+    "cadreur": "opus-5-5",
+    "constructeur": "sonnet-5-5",
+    "expert": "opus-5-5",
+    "designer": "opus-5-5",
+    "relecteur": "opus-5-5"
+  }
+}

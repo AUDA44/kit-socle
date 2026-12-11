@@ -1,0 +1,13 @@
+# Les garde-fous exigent la revue d'un responsable humain (activer « Require review from Code Owners »
+# dans la protection de branche du dépôt). Remplacez @VOTRE-COMPTE par votre identifiant GitHub.
+/garde-fous.lock.json @VOTRE-COMPTE
+/package.json @VOTRE-COMPTE
+/.github/ @VOTRE-COMPTE
+/.vscode/ @VOTRE-COMPTE
+/.claude/ @VOTRE-COMPTE
+/tools/ @VOTRE-COMPTE
+/scripts/ @VOTRE-COMPTE
+/tests/e2e/lot/ @VOTRE-COMPTE
+/AGENTS.md @VOTRE-COMPTE
+/docs/socle/DEFINITION_OF_DONE.md @VOTRE-COMPTE
+/docs/socle/RELECTURE.md @VOTRE-COMPTE

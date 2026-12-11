@@ -1,0 +1,58 @@
+# Bouton « Déployer » (V3 : base Supabase + site). Modèle : la tâche S10 le copie dans .github/workflows/ si le cadrage
+# (D5) l'a choisi ; un humain valide alors le verrou des garde-fous.
+# Lancement : Actions › Déployer › Run workflow, saisir DEPLOYER. L'environnement GitHub « production » peut exiger
+# l'approbation d'un relecteur (Settings › Environments). Jamais déclenché par un commit.
+# Retour arrière : relancer ce bouton sur la version voulue (« Use workflow from » : une étiquette ou un commit) ;
+# la base n'est pas ramenée en arrière (migration corrective si besoin).
+# Secrets : SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, et selon l'hébergeur VERCEL_TOKEN ou NETLIFY_AUTH_TOKEN.
+# Variables : SUPABASE_PROJECT_REF, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_DOMAINE_COMPTES,
+#             DEPLOIEMENT_HEBERGEUR (vercel | netlify | aucun), VERCEL_ORG_ID, VERCEL_PROJECT_ID ou NETLIFY_SITE_ID.
+name: Déployer
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Tapez DEPLOYER pour confirmer'
+        required: true
+concurrency: deploiement
+jobs:
+  deployer:
+    if: ${{ inputs.confirmation == 'DEPLOYER' }}
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/garde-fous.mjs --strict
+      - run: npx playwright install --with-deps chromium
+      - run: npm run deployer -- --oui
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_DOMAINE_COMPTES: ${{ vars.VITE_DOMAINE_COMPTES }}
+          DEPLOIEMENT_HEBERGEUR: ${{ vars.DEPLOIEMENT_HEBERGEUR }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID }}

@@ -1,0 +1,27 @@
+{
+  "id": "v2",
+  "nom": "V2 · Serveur interne (Node + SQLite) · socle précodé",
+  "dependencies": {
+    "fastify": "5.12.8",
+    "@fastify/static": "10.1.10",
+    "better-sqlite3": "13.0.3",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0"
+  },
+  "scripts": {
+    "serveur": "tsx server/index.ts",
+    "serveur:importer": "tsx server/importer.ts",
+    "deployer": "node scripts/deployer.mjs"
+  },
+  "env": "PORT=3000\nDOSSIER_DONNEES=./donnees\n# Nombre de sauvegardes quotidiennes de la base conservées\nSAUVEGARDES_CONSERVEES=14\n\n# Déploiement à la demande (D5), voir docs/socle/DEPLOIEMENT.md\n# DEPLOIEMENT_MODE=ssh            (ou dossier)\n# DEPLOIEMENT_SSH=application@serveur\n# DEPLOIEMENT_RACINE=/opt/application\n# DEPLOIEMENT_COMMANDE=          (mode dossier : commande qui lance deploiement/serveur.ps1 sur la machine)\n# DEPLOIEMENT_URL=http://serveur:3000\n",
+  "csp": {
+    "connect": ["'self'"],
+    "img": ["'self'"],
+    "worker": []
+  },
+  "budget": {
+    "fichierMo": 4.5
+  }
+}

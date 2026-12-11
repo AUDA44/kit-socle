@@ -1,0 +1,17 @@
+# Consignes pour Claude Code (et toute session Claude reliée à ce dépôt, y compris claude.ai)
+
+@AGENTS.md
+
+## Démarrage automatique
+
+Quel que soit le premier message (même « Bonjour ») :
+1. Si `node_modules` est absent ou si le dépôt n'a aucun commit : lancer `npm run demarrer` (installation, contrôle, premier commit), en donner le résultat en une ligne.
+2. Si un zip est présent dans `.kit/arrivee/` : proposer « Une nouvelle version du kit est arrivée : on met l'application à jour ? (oui / non) » ; sur oui, appliquer `.claude/commands/mettre-a-jour-kit.md` (sous-agent `expert`).
+3. Si `docs/SPEC.md` n'existe pas : commencer le cadrage en appliquant `.claude/commands/cadrer-application.md` (cadrage express ou complet au choix de l'utilisateur).
+4. Sinon : résumer l'avancement (`plan/PROGRESS.md`) et proposer « On reprend la construction ? (oui / non) » ; sur oui, confier le lot au sous-agent `constructeur` (construction parallèle choisie au cadrage : appliquer toi-même le point 4 bis de `.claude/commands/construire-application.md`, en orchestrateur), la passe de design de fin de lot au sous-agent `designer`, puis la relecture au sous-agent `relecteur` (modèles choisis au cadrage, question M : `npm run modeles`). Le modèle de cette conversation se choisit dans le sélecteur ou avec `/model` : l'indiquer à l'utilisateur s'il diffère du modèle choisi pour l'étape en cours. Tout travail de design (maquette enrichie, écran clé ou sur mesure, passe de design) va au sous-agent `designer`, jamais au `constructeur`.
+
+## Livraison
+
+- V1 (fichier sur un dossier partagé) : envoyer à l'utilisateur le fichier construit (`dist/<appFile>`) ; il le copie lui-même dans le dossier partagé.
+- V2 et V3 : sur demande explicite (« déploie »), lancer `npm run deployer:github`. GitHub demande alors l'approbation de l'utilisateur avant tout déploiement. Ne jamais lancer `npm run deployer` (réservé à un humain dans un terminal).
+- Après chaque tâche : commit (sans envoyer). En **fin de lot** (et avant toute pause ou question à l'utilisateur) : un seul `git push` simple, qui demande l'accord de l'utilisateur ; une session dans le cloud peut redémarrer, ne jamais laisser un lot terminé sans l'envoyer. Jamais de push forcé ni de suppression de branche.

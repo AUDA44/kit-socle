@@ -1,0 +1,24 @@
+Kit Socle Application
+Copyright 2026 David Audiger
+
+Ce kit est distribué sous la licence Apache, version 2.0 (fichier LICENSE).
+This kit is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Il contient des travaux de tiers, chacun sous sa propre licence, dont le texte
+est conservé dans son dossier :
+
+- .github/skills/ui-ux-pro-max/
+  ui-ux-pro-max-skill, (c) 2024 Next Level Builder, licence MIT
+  https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+
+- .github/skills/impeccable/
+  impeccable, (c) Paul Bakaus, licence Apache 2.0
+  https://github.com/pbakaus/impeccable
+  (avis complémentaires : .github/skills/impeccable/NOTICE.md)
+
+- .github/skills/motion-design/
+  motion-design-skill, (c) 2025 LottieFiles, licence MIT
+  https://github.com/lottiefiles/motion-design-skill
+
+Les dépendances npm (package.json) gardent leurs propres licences, installées
+avec elles dans node_modules/.

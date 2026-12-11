@@ -1,0 +1,32 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+# Données réelles : ne jamais versionner
+fixtures/prives/
+donnees-test/
+
+# Secrets et données locales des variantes
+.env
+.env.local
+.env.*.local
+donnees/
+livraison/
+
+# Couverture des règles métier (npm run couverture)
+coverage/
+# Rapports de mutation testing
+reports/
+
+# Réglages personnels de Claude Code
+.claude/settings.local.json
+# Rapport qualité intégré à la construction (tools/rapport-qualite.mjs --integrer), jamais versionné
+src/modules/*/data/rapport.genere.json
+
+# Mise à jour du kit : zip déposé en attente et propositions d'arbitrage (npm run kit:mettre-a-jour)
+.kit/arrivee/
+.kit/conflits/
+# Construction parallèle (v17) : un espace de travail par Constructeur
+.claude/worktrees/

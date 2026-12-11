@@ -1,0 +1,480 @@
+/* Styles du socle précodé (variante V1), importés par src/main.tsx après index.css. */
+:root {
+  --shadow-pop: 0 12px 32px rgb(15 23 42 / 0.18);
+}
+:root[data-mode='sombre'] {
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+/* Jetons du socle précodé (V1).
+   Les couleurs liées au thème (accent, surfaces, menu) sont DÉRIVÉES des variables des thèmes du kit
+   (src/styles/themes) : tout thème choisi par l'administrateur s'y applique. Les couleurs d'état (succès,
+   danger, avertissement, information) et les palettes de données sont fixes, en clair et en sombre. */
+:root {
+  --accent-hover: color-mix(in srgb, var(--accent) 86%, #000);
+  --accent-ink: var(--on-accent);
+  --accent-text: color-mix(in srgb, var(--accent) 78%, var(--ink));
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  --accent-soft-line: color-mix(in srgb, var(--accent) 38%, var(--surface));
+  --accent-soft-ink: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  --focus: var(--accent);
+  --link: color-mix(in srgb, var(--accent) 70%, var(--ink));
+  --link-hover: color-mix(in srgb, var(--accent) 45%, var(--ink));
+  --surface-2: color-mix(in srgb, var(--surface) 95%, var(--ink));
+  --surface-hover: color-mix(in srgb, var(--surface) 92%, var(--ink));
+  --line-soft: color-mix(in srgb, var(--line) 55%, var(--surface));
+  --line-strong: color-mix(in srgb, var(--line) 75%, var(--ink));
+  --input-line: color-mix(in srgb, var(--line) 65%, var(--ink));
+  --ink-2: var(--ink);
+  --ink-3: color-mix(in srgb, var(--ink) 85%, var(--muted));
+  --kbd-bg: color-mix(in srgb, var(--surface) 92%, var(--ink));
+  --kbd-line: var(--line);
+  --kbd-ink: var(--muted);
+  --side-ink-strong: var(--side-ink);
+  --side-sec: color-mix(in srgb, var(--side-ink) 72%, var(--side));
+  --side-sub: color-mix(in srgb, var(--side-ink) 72%, var(--side));
+  --side-count: color-mix(in srgb, var(--side-ink) 72%, var(--side));
+  --side-hover: color-mix(in srgb, var(--side-ink) 9%, var(--side));
+  --side-active: color-mix(in srgb, var(--side-ink) 15%, var(--side));
+  --side-active-ring: color-mix(in srgb, var(--accent) 55%, var(--side));
+  --side-select: color-mix(in srgb, var(--accent) 16%, var(--side));
+  --side-select-line: color-mix(in srgb, var(--accent) 50%, var(--side));
+  --side-line: color-mix(in srgb, var(--side-ink) 14%, var(--side));
+  --side-ok: var(--positive);
+  --overlay: rgb(18 21 42 / 0.42);
+  --success: #047857;
+  --success-bg: #e7f7ef;
+  --success-line: #a7f3d0;
+  --danger: #b91c1c;
+  --danger-bg: #fde8e8;
+  --danger-line: #fca5a5;
+  --danger-solid: #dc2626;
+  --danger-solid-hover: #b91c1c;
+  --warning: #92400e;
+  --warning-bg: #fef3c7;
+  --warning-line: #fcd34d;
+  --info: #1d4ed8;
+  --info-bg: #e6eeff;
+  --info-line: #bfd0fb;
+  --neutral: #3b4262;
+  --neutral-bg: #f1f2f7;
+  --st-planifie: #7b8aa5;
+  --st-avenir: #a855f7;
+  --st-encours: #2f7cf6;
+  --st-retard: #ef4444;
+  --st-termine: #10b981;
+  --st-jalon: #f59e0b;
+  --ph-atraiter: #64748b;
+  --ph-attente: #d97706;
+  --ph-encours: #2563eb;
+  --ph-termine: #059669;
+  --ph-abandon: #374151;
+  --nat-anomalie: #1d4ed8;
+  --nat-anomalie-bg: #e6eeff;
+  --nat-demande: #c2410c;
+  --nat-demande-bg: #fff0e5;
+  --sev-bloquant: #b91c1c;
+  --sev-bloquant-bg: #fde8e8;
+  --sev-majeur: #9a3412;
+  --sev-majeur-bg: #fff3e0;
+  --sev-mineur: #475069;
+  --sev-mineur-bg: #eef0f5;
+  --rec-campagne: #6d28d9;
+  --rec-campagne-bg: #f1eefe;
+  --rec-reportee: #be185d;
+  --rec-reportee-bg: #fdf2f8;
+  --charge-1: #e0e7ff;
+  --charge-2: #c7d2fe;
+  --charge-3: #a5b4fc;
+  --charge-4: #fdba74;
+  --charge-5: #f87171;
+  --charge-ink: #151a2d;
+  --charge-ink-sur: #7f1d1d;
+  --charge-absence-a: #f1f2f7;
+  --charge-absence-b: #e2e4ee;
+  --av-1: #4f46e5;
+  --av-2: #0e7490;
+  --av-3: #be185d;
+  --av-4: #047857;
+  --av-5: #b45309;
+  --av-6: #6d28d9;
+  --av-ink: #ffffff;
+}
+:root[data-mode='sombre'] {
+  --overlay: rgb(0 0 0 / 0.55);
+  --success: #6ee7b7;
+  --success-bg: #0f2e26;
+  --success-line: #1f5e4a;
+  --danger: #fca5a5;
+  --danger-bg: #3a1619;
+  --danger-line: #7f2a2a;
+  --danger-solid: #dc2626;
+  --danger-solid-hover: #ef4444;
+  --warning: #fcd34d;
+  --warning-bg: #34280c;
+  --warning-line: #6b5314;
+  --info: #a5c0ff;
+  --info-bg: #182446;
+  --info-line: #2f4580;
+  --neutral: #c3c8e4;
+  --neutral-bg: #23273f;
+  --st-planifie: #94a3bf;
+  --st-avenir: #c084fc;
+  --st-encours: #60a5fa;
+  --st-retard: #f87171;
+  --st-termine: #34d399;
+  --st-jalon: #fbbf24;
+  --ph-atraiter: #94a3b8;
+  --ph-attente: #f59e0b;
+  --ph-encours: #60a5fa;
+  --ph-termine: #34d399;
+  --ph-abandon: #9ca3af;
+  --nat-anomalie: #a5c0ff;
+  --nat-anomalie-bg: #182446;
+  --nat-demande: #fdba74;
+  --nat-demande-bg: #3a2312;
+  --sev-bloquant: #fca5a5;
+  --sev-bloquant-bg: #3a1619;
+  --sev-majeur: #fdba74;
+  --sev-majeur-bg: #38220f;
+  --sev-mineur: #c3c8e4;
+  --sev-mineur-bg: #262a42;
+  --rec-campagne: #c4b5fd;
+  --rec-campagne-bg: #2a2150;
+  --rec-reportee: #f9a8d4;
+  --rec-reportee-bg: #3a1830;
+  --charge-1: #262c55;
+  --charge-2: #343d7a;
+  --charge-3: #4b55a8;
+  --charge-4: #a95422;
+  --charge-5: #c24141;
+  --charge-ink: #ffffff;
+  --charge-ink-sur: #ffffff;
+  --charge-absence-a: #1c2036;
+  --charge-absence-b: #2a2f4d;
+  --av-1: #5146c7;
+  --av-2: #0e7490;
+  --av-3: #be185d;
+  --av-4: #047857;
+  --av-5: #b45309;
+  --av-6: #6d28d9;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}
+
+/* Menu latéral : son fond diffère souvent de celui des pages (sombre en Classique). Le contour de focus y prend la couleur du
+   texte du menu, lisible sur ce fond par construction (WCAG 1.4.11 et 2.4.13 : au moins 3:1). */
+nav.bg-side :focus-visible,
+.bg-side :focus-visible {
+  outline-color: var(--side-focus, var(--side-ink));
+}
+
+/* Mode couleurs forcées (contraste élevé de Windows) : le système impose ses couleurs. Le focus prend la couleur système de
+   sélection, et les boutons sans bordure reçoivent une bordure transparente, que ce mode rend visible. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  button,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'] {
+    border: 1px solid transparent;
+  }
+}
+
+input,
+button,
+select,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: var(--link, var(--accent));
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--link-hover, var(--accent));
+}
+
+:root select option,
+:root select optgroup {
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+:root select option:disabled,
+:root select optgroup:disabled {
+  color: var(--muted);
+}
+
+.tabular,
+td,
+th {
+  font-variant-numeric: tabular-nums;
+}
+
+.description-enrichie ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+.description-enrichie ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+.description-enrichie a {
+  color: var(--link);
+  text-decoration: underline;
+}
+/* En-tête de page (PageHeader) : actions sur la ligne du titre dès que l'en-tête mesure 44 rem. Les actions rétrécissent
+   d'abord (la recherche jusqu'à sa largeur minimale), puis le titre, coupé par des points de suspension ; en dessous de
+   44 rem, les actions passent sous le titre et vont à la ligne. */
+.entete-page {
+  container-type: inline-size;
+}
+.entete-page__ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.entete-page__titre {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.entete-page__actions {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.entete-page__actions :is(button, a) {
+  white-space: nowrap;
+}
+/* Recherche de l'en-tête (Page) : elle occupe la place libre de sa ligne quand les actions sont sous le titre. */
+.entete-page__actions > [data-recherche-entete] {
+  flex: 1 1 12rem;
+}
+@container (min-width: 44rem) {
+  .entete-page__ligne {
+    flex-wrap: nowrap;
+  }
+  .entete-page__titre {
+    flex: 1 1 auto;
+    min-width: 9rem;
+  }
+  .entete-page__actions {
+    flex: 0 1000 auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+  .entete-page__actions > [data-recherche-entete] {
+    flex: 0 1 340px;
+  }
+}
+
+.page-condensee [data-testid='page-fil'] {
+  display: none;
+}
+.page-condensee [data-testid='page-title'] {
+  font-size: 20px;
+}
+
+@media (min-width: 800px) {
+  .socle-coquille {
+    height: 100dvh;
+    min-height: 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  /* Menu à hauteur de fenêtre : quand ses liens dépassent (petits écrans, menu long), ils défilent dans le menu ; la page
+     garde son propre défilement (les surfaces de verre ne passent jamais au-dessus des halos du fond : contraste AA tenu). */
+  .socle-coquille > nav[data-surface='navigation'] {
+    height: calc(100dvh - 24px);
+    min-height: 0;
+    align-self: flex-start;
+    margin: 12px 0 12px 12px;
+    border: 1px solid var(--side-line);
+    border-radius: var(--verre-rayon, 20px);
+  }
+
+  .socle-coquille .liens-menu {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    /* Anneaux de focus des liens visibles malgré le défilement. */
+    margin: 0 -4px;
+    padding: 0 4px 4px;
+  }
+
+  .socle-coquille > main {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .socle-coquille > main > * {
+    flex-shrink: 0;
+  }
+}
+
+.filtres-compacts:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.filtres-compacts :is([role='toolbar'], section) {
+  gap: 6px;
+  flex: 1 1 auto;
+}
+.filtres-compacts > [role='toolbar'] {
+  display: contents;
+}
+.filtres-compacts :is(label, fieldset, select, button) {
+  min-height: 36px;
+}
+.filtres-compacts label select {
+  min-height: 0;
+}
+.filtres-compacts [data-indicateurs-gantt] {
+  gap: 6px;
+}
+.filtres-compacts [data-indicateurs-gantt] > button,
+.filtres-compacts [data-avancement-gantt] {
+  min-height: 40px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+}
+.filtres-compacts [data-avancement-gantt] > div {
+  flex: 1;
+  min-width: 80px;
+}
+.filtres-compacts [data-indicateurs-gantt] strong {
+  font-size: 14px;
+}
+
+/* Mode présentation : on masque tout ce qui sert à éditer ou filtrer. */
+[data-presentation] [data-masquer-presentation] {
+  display: none !important;
+}
+
+[data-presentation] main:has([data-presentation-canvas]) [data-testid='page-header'] {
+  position: fixed;
+  inset: 8px 16px auto;
+  z-index: 40;
+  min-height: 44px;
+}
+
+[data-presentation] main:has([data-presentation-canvas]) [data-testid='page-fil'] {
+  display: none;
+}
+[data-presentation] main:has([data-presentation-canvas]) [data-testid='page-title'] {
+  font-size: 20px;
+}
+
+[data-presentation] [data-presentation-canvas] {
+  position: fixed;
+  inset: 64px 12px 12px;
+  z-index: 30;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  background: var(--bg);
+}
+
+[data-presentation] [data-presentation-canvas='kanban'] > div {
+  min-width: 100%;
+  align-items: stretch;
+}
+
+[data-presentation] [data-presentation-canvas='gantt'] > [data-testid='gantt-frise'] {
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+}
+
+[data-presentation] [data-presentation-canvas='kanban'] > div > section {
+  flex: 1 0 17rem;
+}
+
+/* Mouvement réduit : une seule itération (les décors animés en boucle s'arrêtent au lieu de clignoter). */
+/* En-tête de section du menu latéral : chevron dessiné en CSS (aucun élément de plus sur chaque écran), vers le bas
+   si la section est dépliée, vers la droite si elle est pliée ; rotation seule (transform), coupée en mouvement réduit. */
+.menu-section::after {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 160ms var(--ease-out);
+}
+
+.menu-section[aria-expanded='false']::after {
+  margin-bottom: 0;
+  transform: rotate(-45deg);
+}
+
+.menu-section.justify-center::after {
+  margin-left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-section::after {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Champs date et heure : Chromium place le focus sur un segment interne et n'affiche pas le contour du champ ;
+   contour imposé pour un focus visible identique aux autres champs (RGAA 10.7). */
+input[type='date']:focus-within,
+input[type='time']:focus-within,
+input[type='datetime-local']:focus-within,
+input[type='month']:focus-within {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}
+
+/* Tableau à colonnes secondaires (`ColonneTable.secondaire`) : sous 1 040 px de large (poste de 1 280 px, menu ouvert), ces
+   colonnes s'effacent pour que les colonnes principales tiennent sans défilement horizontal ; menu replié ou poste plus large,
+   elles reviennent. Requête de conteneur : suit la largeur réelle du tableau, pas celle de la fenêtre. */
+.table-colonnes-secondaires {
+  container-type: inline-size;
+}
+@container (max-width: 1039px) {
+  .col-secondaire {
+    display: none;
+  }
+}
+@container (max-width: 1399px) {
+  .col-tertiaire {
+    display: none;
+  }
+}

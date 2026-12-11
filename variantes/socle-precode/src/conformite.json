@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "donneesPersonnelles": {
+    "personnes": "collaborateurs",
+    "categories": [
+      "Identité professionnelle : nom, prénom, e-mail, fonction, entité",
+      "Compte : identifiant, rôles, date de dernière connexion",
+      "Journal des actions : qui a modifié quoi, et quand"
+    ],
+    "finalite": "à confirmer",
+    "baseLegale": "Intérêt légitime : organisation et suivi du travail de l'équipe (à confirmer)",
+    "donneesSensibles": false
+  },
+  "conservation": {
+    "journalMois": 24,
+    "comptesInactifsMois": 12
+  },
+  "contacts": {
+    "responsableTraitement": "à confirmer",
+    "dpo": "à confirmer",
+    "referentAccessibilite": "à confirmer"
+  }
+}

@@ -1,0 +1,59 @@
+---
+name: tests-et-preuves
+description: Méthode pour écrire des tests qui protègent vraiment dans ce dépôt (quoi tester et à quel niveau, données d'essai, cas limites, refus de droits, couverture et tests de mutation). À utiliser dans toute tâche qui ajoute ou modifie du code, par l'Expert, et par le Relecteur pour l'axe G11.
+---
+
+# Tests et preuves — un test doit pouvoir échouer
+
+Un bon test échoue quand le code est faux, et seulement dans ce cas. La couverture dit ce qui a été exécuté, pas ce qui a été vérifié.
+
+Avant de commencer : lire les leçons de ce skill dans `plan/LECONS.md` (section « tests-et-preuves »).
+
+## 1. Le bon niveau
+
+Tester au niveau le plus bas qui prouve le critère. Plus bas = plus rapide, plus précis, moins fragile.
+
+| Ce qu'on prouve | Niveau | Outil, emplacement |
+|---|---|---|
+| Règle métier, calcul, statut | Fonction pure | Vitest, `src/modules/<m>/domain/*.test.ts` ; exemple chiffré de `docs/BUSINESS_RULES.md` repris tel quel |
+| Écriture de données | Actions du module | Vitest, `data/*.test.ts` : version, journal, annulation |
+| Écran : affichage, saisie, erreurs, droits visibles | Composant | `@testing-library/react` seul (`screen.getByRole`, `fireEvent` ; ni `user-event` ni `jest-dom`), `ui/*.test.tsx` ; requêtes par rôle et libellé, pas par classe CSS |
+| Parcours complet, accessibilité, clavier, sobriété | Navigateur | Playwright, `tests/e2e/` ; `npm run e2e`, `npm run e2e:lot` |
+| Droits côté serveur (V2) | API | `server/*.test.ts` : un rôle autorisé, un rôle refusé, un compte désactivé |
+| Droits côté base (V3) | SQL | Cas ajoutés à `supabase/tests/01_politiques.sql` (seul fichier lancé avec `00_auth_simule.sql`), `npm run supabase:tester` |
+
+Un droit se teste sur **chaque couche** où il est appliqué (`docs/socle/STOCKAGE_SECURITE.md`) : l'écran qui masque un bouton ne prouve rien pour le serveur.
+
+## 2. Données d'essai
+
+- Toujours fictives : noms inventés, montants ronds, dates fixes. Jamais de donnée réelle, même anonymisée.
+- Date du jour : injectée (paramètre `aujourdhui`, horloge simulée), jamais lue du système.
+- Créer une fabrique par module (`fabriquer<Objet>()`, par exemple dans `data/fabriques.ts`) qui donne un objet valide ; chaque test ne change que ce qu'il vérifie.
+
+## 3. Ce que chaque fonctionnalité doit couvrir
+
+1. Le cas nominal, avec la valeur attendue écrite en clair (pas recalculée par le code testé).
+2. Les cas limites : vide, zéro, négatif, maximum, date en bord de période, texte très long, caractères accentués.
+3. Les refus : saisie invalide (message attendu), droit absent (action refusée, rien n'est écrit).
+4. Les états : chargement, liste vide, erreur, lecture seule, conflit de version si la donnée est partagée.
+
+## 4. Vérifier que les tests vérifient
+
+- Couverture du domaine ≥ 90 % (`npm run couverture`) : nécessaire, pas suffisant.
+- Tests de mutation sur un module sensible (règles de calcul) : `npx stryker run --mutate "src/modules/<m>/domain/**/*.ts"` (`npm run mutation` fait muter tout `domain/`). Un mutant qui survit = un test qui ne vérifie pas ce qu'il croit. Seuils dans `stryker.config.mjs`.
+- Test rapide de bon sens : casser volontairement une ligne du code testé ; au moins un test doit rougir. Remettre la ligne.
+
+## 5. À refuser (Relecteur, axe G11)
+
+| Constat | Pourquoi |
+|---|---|
+| Test sans assertion, ou qui vérifie seulement « ne plante pas » | Ne peut pas échouer |
+| Valeur attendue calculée par la fonction testée | Tautologie |
+| `skip`, `only`, test supprimé ou affaibli pour passer au vert | Masque une panne |
+| Capture de référence mise à jour sans raison écrite dans `docs/DECISIONS.md` | Valide une régression |
+| Test qui fige un détail d'affichage (classe CSS, texte décoratif) | Casse sans bug, rate les vrais bugs |
+| Délai arbitraire (`waitForTimeout`) | Test instable ; attendre un état visible |
+
+## Compte rendu
+
+Dans `plan/JOURNAL.md`, pour la tâche : tests ajoutés (fichier, ce qu'ils prouvent), cas limites couverts, et le résultat de la mutation si elle a été lancée.
