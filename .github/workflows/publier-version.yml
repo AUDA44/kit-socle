@@ -16,20 +16,20 @@ jobs:
       - name: Version
         id: v
         run: echo "version=$(jq -r .version kit.json)" >> "$GITHUB_OUTPUT"
-      - name: Release déjà publiée ?
-        id: existe
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "${{ steps.v.outputs.version }}" >/dev/null 2>&1; then echo "oui=1" >> "$GITHUB_OUTPUT"; fi
-      - name: Zip et Release
-        if: steps.existe.outputs.oui != '1'
+      - name: Zip, puis Release (ou zip manquant ajouté à une Release faite à la main)
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.v.outputs.version }}
         run: |
           ZIP="kit-socle-application-$VERSION.zip"
+          if gh release view "$VERSION" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx "$ZIP"; then
+            echo "Release $VERSION déjà complète : rien à faire."; exit 0
+          fi
           zip -qr "/tmp/$ZIP" . -x '.git/*' 'SECURITY.md' 'CONTRIBUTING.md' '.github/workflows/publier-version.yml'
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" "/tmp/$ZIP"
+            echo "Zip ajouté à la Release $VERSION existante."; exit 0
+          fi
           MAJEURE="${VERSION%%.*}"
           {
             echo "Kit Socle $VERSION."
