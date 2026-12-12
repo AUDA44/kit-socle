@@ -149,7 +149,7 @@ export function DonneesPersonnelles() {
       )}
       <Card>
         <CardTitle titre="Ce que l’application traite" />
-        <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-[13px]">
+        <dl className="m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13px]">
           <dt className="text-muted">Personnes</dt>
           <dd className="m-0">{d.personnes}</dd>
           <dt className="text-muted">Finalité</dt>

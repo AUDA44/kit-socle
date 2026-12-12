@@ -488,7 +488,7 @@ export function Donnees() {
         )}
         {instantaneChoisi && (
           <section
-            className="grid gap-3 rounded-xl border border-line-soft p-3 md:grid-cols-[1fr_auto] md:items-end"
+            className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-line-soft p-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end"
             aria-label="Restauration ciblée"
           >
             <label className="flex flex-col gap-1 text-[12px] text-muted">
@@ -542,7 +542,7 @@ export function Donnees() {
         <p className="m-0 text-[13px] text-muted">
           Reconstitue l’objet avec l’instantané antérieur le plus proche et les lignes de journal jusqu’à la fin de la date choisie.
         </p>
-        <div className="grid gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-4">
           <label className="flex flex-col gap-1 text-[12px] text-muted">
             Collection
             <select
@@ -601,7 +601,7 @@ export function Donnees() {
 
       <Card className="flex flex-col gap-3" data-testid="journal-modifications">
         <CardTitle titre="Journal des modifications" />
-        <div className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
           <label className="flex flex-col gap-1 text-[12px] text-muted">
             Recherche (identifiant, auteur ou motif)
             <input

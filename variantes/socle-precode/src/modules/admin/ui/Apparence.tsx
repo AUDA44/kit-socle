@@ -78,7 +78,11 @@ export function Apparence() {
           titre="Thème de l’application"
           droite={derniere?.modifieLe ? `Modifié le ${dateLisible(derniere.modifieLe)} par ${derniere.modifiePar ?? 'inconnu'}` : null}
         />
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Thème de l’application">
+        <div
+          className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          role="radiogroup"
+          aria-label="Thème de l’application"
+        >
           {themes.map((t) => {
             const choisi = brouillon.theme === t.id;
             return (

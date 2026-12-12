@@ -25,9 +25,21 @@ export default defineConfig({
     reportCompressedSize: false,
   },
   test: {
-    environment: 'jsdom',
-    // Les tests des scripts (tools/*.test.mjs) déclarent `// @vitest-environment node`.
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts', 'tools/**/*.test.mjs'],
+    // Environnement par type de fichier (v24.2, leçon du terrain : jsdom recréé pour chaque fichier coûte ~40 % du temps
+    // des tests de pure logique) : node pour les .test.ts et .test.mjs (règles, données, scripts), navigateur simulé
+    // (jsdom) pour les .test.tsx (écrans). Un .test.ts qui touche au DOM (document, window, localStorage…) déclare
+    // `// @vitest-environment jsdom` en tête ; `npm run tests:environnement` le repère et l'ajoute.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'logique',
+          environment: 'node',
+          include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'tools/**/*.test.mjs'],
+        },
+      },
+      { extends: true, test: { name: 'ecrans', environment: 'jsdom', include: ['src/**/*.test.tsx'] } },
+    ],
     globals: false,
     // Socle précodé (variante V1) : registre complet installé avant chaque fichier de test.
     setupFiles: existsSync('src/testSetup.ts') ? ['src/testSetup.ts'] : [],

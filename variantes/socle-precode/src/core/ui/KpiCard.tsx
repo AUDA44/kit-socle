@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { classesCarte, delaiCascade } from './Card';
 import { cx } from './cx';
 import { Sparkline } from './graphiques/Sparkline';
@@ -34,6 +34,8 @@ export interface KpiCardProps {
   tendance?: { texte: string; ton: TonTag };
   /** Évolution récente de l'indicateur : affiche une mini-courbe sous la valeur. */
   serie?: number[];
+  /** Description de la mini-courbe pour les lecteurs d'écran (défaut : « Évolution de <libellé> »). */
+  libelleSerie?: string;
   /** Lien vers la liste filtrée correspondante. */
   href?: string;
   /** Les liens secondaires restent hors du lien principal (pas de liens imbriqués). */
@@ -50,6 +52,7 @@ export function KpiCard({
   complement,
   tendance,
   serie,
+  libelleSerie,
   href,
   detailsInteractifs = false,
   ordre,
@@ -61,25 +64,40 @@ export function KpiCard({
   const compteur = useCompteur(numerique, reduit);
   const decimales = numerique !== null && !Number.isInteger(numerique) ? Math.min(2, (String(numerique).split('.')[1] ?? '').length) : 0;
   const affichee = numerique !== null && compteur !== null && compteur !== numerique ? compteur.toFixed(decimales) : valeur;
+  // Longueur de la valeur finale (pas de celle du compteur animé) : la taille ne varie pas pendant l'animation.
+  const caracteres = typeof valeur === 'string' || typeof valeur === 'number' ? Math.max(4, String(valeur).length) : 8;
   const contenu = (
     <>
-      <span className="text-[13px] text-ink-3">{libelle}</span>
-      {/* v24.1 : sur un écran étroit, la valeur réduit sa taille et passe à la ligne au lieu de déborder sur la carte voisine. */}
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="min-w-0 text-[clamp(24px,7vw,32px)] font-semibold tabular-nums tracking-[-0.02em] [overflow-wrap:anywhere]">
+      {/* v24.2 : libellé qui passe à la ligne (coupure de mot en dernier recours) plutôt que de sortir de la carte. */}
+      <span className="min-w-0 text-[13px] text-ink-3 [overflow-wrap:anywhere]">{libelle}</span>
+      {/* Valeur insécable (« 300 000 € » ne se coupe jamais) : 32 px tant qu'elle tient dans la carte, plus petite seulement
+          si sa longueur l'exige (largeur de la carte en unités cqi divisée par le nombre de caractères, 16 px au moins). Le
+          complément et la tendance passent à la ligne. */}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 [container-type:inline-size]">
+        <span
+          className="min-w-0 max-w-full whitespace-nowrap text-[clamp(16px,calc(100cqi/(var(--kpi-car)*0.62)),32px)] font-semibold tabular-nums tracking-[-0.02em]"
+          style={{ '--kpi-car': caracteres } as CSSProperties}
+          data-kpi-valeur=""
+        >
           {affichee}
         </span>
-        {complement && <span className="text-ink-3">{complement}</span>}
+        {complement && <span className="min-w-0 text-ink-3 [overflow-wrap:anywhere]">{complement}</span>}
         {tendance && (
-          <Tag ton={tendance.ton} className="ml-auto">
+          <Tag ton={tendance.ton} className="ml-auto max-w-full !whitespace-normal [overflow-wrap:anywhere]">
             {tendance.texte}
           </Tag>
         )}
       </div>
       {serie && serie.length > 0 && (
-        <Sparkline valeurs={serie} libelle={`Évolution de ${libelle}`} largeur={120} hauteur={32} className="mt-0.5 w-full max-w-[160px]" />
+        <Sparkline
+          valeurs={serie}
+          libelle={libelleSerie ?? `Évolution de ${libelle}`}
+          largeur={120}
+          hauteur={32}
+          className="mt-0.5 w-full max-w-[160px]"
+        />
       )}
-      {children && !detailsInteractifs && <div className="text-[13px]">{children}</div>}
+      {children && !detailsInteractifs && <div className="min-w-0 text-[13px] [overflow-wrap:anywhere]">{children}</div>}
     </>
   );
   const classes = cx(classesCarte(), 'flex min-w-0 flex-col gap-1.5');
@@ -93,7 +111,7 @@ export function KpiCard({
         >
           {contenu}
         </a>
-        <div className="text-[13px]">{children}</div>
+        <div className="min-w-0 text-[13px] [overflow-wrap:anywhere]">{children}</div>
       </div>
     );
   }

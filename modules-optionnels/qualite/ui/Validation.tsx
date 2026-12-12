@@ -154,7 +154,7 @@ export function OngletValidation({ rapport }: { rapport: RapportIntegre | null }
             {`${String(Math.round(bilan.partNonApplicable))} % des critères manuels sont « Non applicable » (seuil ${SEUIL_NON_APPLICABLE} %) : vérifiez leurs justifications.`}
           </Banner>
         )}
-        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-2 p-0">
+        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(170px,100%),1fr))] gap-2 p-0">
           {bilan.domaines.map((d) => (
             <li key={d.domaine} className="flex flex-col rounded-[12px] bg-surface-2 px-3 py-2" data-testid="score-domaine">
               <span className="text-[13px] font-semibold">{definitionDomaine(d.domaine).nom}</span>

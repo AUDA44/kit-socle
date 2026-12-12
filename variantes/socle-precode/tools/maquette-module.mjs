@@ -372,10 +372,10 @@ export function fichiersMaquette({
     return `function Indicateurs({ elements${refs.length ? ', noms' : ''} }: { elements: readonly ${E}[]${refs.length ? '; noms: ReadonlyMap<string, string>' : ''} }) {
 ${filtre ? `  const parValeur = compterPar(elements, (e) => e.${filtre.nom});\n` : ''}  return (
     <div className="flex flex-col gap-4" data-testid="${id}-indicateurs">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-4">
 ${cartes.join('\n')}
       </div>
-${blocs.length ? `      <div className="grid gap-4 lg:grid-cols-2">\n${blocs.join('\n')}\n      </div>\n` : ''}    </div>
+${blocs.length ? `      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">\n${blocs.join('\n')}\n      </div>\n` : ''}    </div>
   );
 }
 `;
@@ -594,7 +594,7 @@ ${
       : ''
   }${vues.indicateurs ? `      {affichage === 'indicateurs' && <Indicateurs elements={${lignes}}${refs.length ? ' noms={noms}' : ''} />}\n` : ''}      <Dialog ouvert={detail !== null} onFermer={() => setDetail(null)} titre={detail ? libelle(detail.id, detail.${titre}) : ''}>
         {detail && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px]" data-testid="${id}-fiche">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[14px]" data-testid="${id}-fiche">
             {${refs.length ? 'colonnes' : 'COLONNES'}.map((c) => (
               <div key={c.cle} className="contents">
                 <dt className="text-muted">{c.entete}</dt>
@@ -776,7 +776,9 @@ export function indexerTitres(objets: ReadonlyArray<{ id: string }>): Map<string
 `
         : ''
     }`,
-    'domain/regles.test.ts': `import { describe, expect, it } from 'vitest';
+    'domain/regles.test.ts': `// Règles pures : tourne sous node (rapide). Un test qui touche au DOM est un .test.tsx, ou porte en tête l'annotation
+// d'environnement jsdom de Vitest (npm run tests:environnement la repère et l'ajoute).
+import { describe, expect, it } from 'vitest';
 import { ${fonctionsRegles.join(', ')} } from './regles';
 
 describe('${id} · règles', () => {

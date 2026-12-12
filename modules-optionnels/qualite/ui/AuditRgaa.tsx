@@ -38,7 +38,7 @@ export function AuditRgaa({ bilan }: { bilan: BilanRgaa | null | undefined }) {
           {LIBELLES_ETAT_RGAA[bilan.etat]}
         </Tag>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(140px,100%),1fr))] gap-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-[32px] font-bold leading-tight tabular-nums" data-testid="rgaa-taux">
             {formaterTaux(bilan.taux)}

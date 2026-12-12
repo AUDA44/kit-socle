@@ -16,6 +16,7 @@
     "format:verifier": "prettier --check --cache .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "tests:environnement": "node tools/environnement-tests.mjs",
     "build": "node tools/rapport-qualite.mjs --integrer && tsc --noEmit && vite build && node scripts/rename-output.mjs && node tools/csp.mjs",
     "e2e": "playwright test --project=chromium",
     "check": "npm run garde-fous && npm run typecheck && npm run deps && npm run lint && npm run format:verifier && npm run secrets && npm run test && npm run build && npm run tracabilite && npm run skills:verifier",

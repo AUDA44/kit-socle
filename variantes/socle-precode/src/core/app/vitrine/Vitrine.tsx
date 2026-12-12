@@ -315,7 +315,7 @@ export function Vitrine() {
       </Section>
 
       <Section titre="Saisie">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
           <Selection
             libelle="Type de matériel"
             optionVide="Choisir…"
@@ -349,7 +349,7 @@ export function Vitrine() {
       </Section>
 
       <Section titre="Indicateurs">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
           <KpiCard libelle="Prêts en cours" valeur={42} serie={[30, 34, 31, 38, 40, 42]} tendance={{ texte: '+5 %', ton: 'succes' }} />
           <KpiCard libelle="En retard" valeur={7} serie={[3, 4, 6, 5, 8, 7]} tendance={{ texte: '+2', ton: 'bloquant' }} />
           <KpiCard libelle="Disponibles" valeur={88} complement="/ 137" />
@@ -358,7 +358,7 @@ export function Vitrine() {
       </Section>
 
       <Section titre="Graphiques">
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
           <GraphiqueCourbe
             titre="Prêts et retours par semaine"
             donnees={SEMAINES}
@@ -488,7 +488,7 @@ export function Vitrine() {
       </Section>
 
       <Section titre="Onglets, météo et alertes">
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
           <Onglets
             libelle="Fiche du matériel"
             actif={onglet}

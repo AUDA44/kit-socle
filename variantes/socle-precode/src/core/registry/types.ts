@@ -33,6 +33,11 @@ export interface DefinitionRoute {
   ecran: ComponentType<{ route: Route }>;
   /** Droit requis pour afficher l'écran (sinon « Accès refusé », et l'entrée de menu est masquée). */
   droit?: string;
+  /**
+   * Écran sans entrée de menu propre : identifiant de l'entrée de menu (d'un autre module ou du socle) qui reste surlignée quand il
+   * est ouvert (ex. une vue d'ensemble, autre face de l'accueil, sous « Accueil »). Leçon du terrain (v24.2).
+   */
+  actifSous?: string;
 }
 
 /** Sections du menu latéral, dans l'ordre d'affichage : fixées au cadrage dans `src/parametres.ts`. */

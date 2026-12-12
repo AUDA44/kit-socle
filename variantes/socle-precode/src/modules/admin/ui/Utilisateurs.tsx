@@ -397,7 +397,10 @@ export function Utilisateurs() {
                 {erreur}
               </Banner>
             )}
-            <section className="grid gap-3 rounded-xl border border-line-soft p-4 md:grid-cols-2" aria-label="Création d’un utilisateur">
+            <section
+              className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-line-soft p-4 md:grid-cols-2"
+              aria-label="Création d’un utilisateur"
+            >
               <p className="m-0 text-[12px] text-muted md:col-span-2">
                 Les coordonnées et défauts ci-dessous configurent le profil du projet actif ({session.projet.code}). Le rôle initial peut
                 être attribué à un autre projet.
@@ -664,7 +667,7 @@ export function Utilisateurs() {
               </Banner>
             )}
             <CardTitle titre={`${selection.nom} · ${selection.login}`} />
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
               <label className="flex flex-col gap-1 text-[12px] text-muted">
                 Identifiant
                 <input value={selection.login} readOnly className={`${CLASSES_CHAMP} bg-surface-2 font-mono`} />
@@ -726,7 +729,7 @@ export function Utilisateurs() {
               Ces coordonnées concernent le projet actif. Le nom complet du compte est le nom d’affichage ; le rattachement à l’annuaire
               reste propre à ce projet.
             </p>
-            <fieldset className="grid gap-3 rounded-xl border border-line-soft p-3 md:grid-cols-2">
+            <fieldset className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-line-soft p-3 md:grid-cols-2">
               <legend className="px-1 text-[13px] font-medium">Rôle par projet</legend>
               {[{ code: '*', nom: 'Tous les projets' }, ...projets.map((projet) => ({ code: projet.code, nom: projet.nom }))].map(
                 ({ code, nom }) => (

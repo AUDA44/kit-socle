@@ -106,6 +106,7 @@ export const REFERENCES = {
   wcag: 'WCAG 2.2 A et AA (règles automatiques axe-core)',
   mineures: 'WCAG 2.2 A et AA (règles automatiques axe-core)',
   clavier: 'WCAG 2.1.2, 2.4.3 (échec F44 seulement), 2.4.7, 1.4.11 (contour de focus)',
+  mobile: 'RGAA 10.11 ; WCAG 1.4.10 (redistribution à 320 px) ; WCAG 2.5.8 (taille des cibles, signalé)',
   'audit-rgaa': 'RGAA 4.1.2',
   dom: 'Indicateur de la méthode EcoIndex ; seuil choisi par le kit',
   requetes: 'Indicateur de la méthode EcoIndex ; seuil choisi par le kit',
@@ -145,6 +146,54 @@ const mo = (octets) => `${(octets / 1024 / 1024).toFixed(2).replace('.', ',')} M
  * `e` : { date, commit, modifsNonCommitees, application, variante, pkg, conformite, sobriete, accessibilite,
  *         couverture, mutation, audit, csp, testsDroits, testsPurge, testsE2e, relectures, precedent }
  */
+/** Formats attendus dans reports/mobile.json (tests/e2e/lot/mobile.lot.spec.ts). */
+const FORMATS_MOBILE = ['telephone', 'tablette-portrait', 'tablette-paysage'];
+
+/** Affichage téléphone et tablette (v24.2) : reports/mobile.json écrit par tests/e2e/lot/mobile.lot.spec.ts. */
+function controleMobile(mobile) {
+  const formats = Object.entries(mobile?.formats ?? {});
+  const nom = (liste) => `Téléphone et tablette (${liste.length ? liste.join(', ') : '320, 768, 1024'} px)`;
+  if (!formats.length)
+    return c('mobile', nom([]), 'ameliorer', 'indicatif', 'Pas de mesure.', {
+      preconisation: 'Lancer `npm run e2e:lot`.',
+      ou: 'terminal',
+      effort: 'faible',
+    });
+  const largeurs = formats.map(([, f]) => f.largeur).sort((x, y) => x - y);
+  const manquants = FORMATS_MOBILE.filter((f) => !mobile.formats[f]);
+  const problemes = formats.flatMap(([, f]) =>
+    (f.ecrans ?? []).flatMap(({ route, mesure: m }) => [
+      ...(m.largeurPage > m.largeurFenetre ? [`${f.largeur} px · ${route} défile horizontalement`] : []),
+      ...(m.zonesQuiDefilent ?? []).map((z) => `${f.largeur} px · ${route} défile horizontalement dans ${z}`),
+      ...(m.textes ?? []).map((t) => `${f.largeur} px · ${route} · ${t}`),
+    ]),
+  );
+  const cibles = formats.reduce((n, [, f]) => n + (f.ecrans ?? []).reduce((k, x) => k + (x.mesure.cibles?.length ?? 0), 0), 0);
+  const ecrans = Math.max(...formats.map(([, f]) => f.ecrans?.length ?? 0));
+  const reserves = [
+    ...(cibles ? [`${cibles} cible(s) tactile(s) trop petite(s) ou trop serrée(s) à revoir`] : []),
+    ...(manquants.length ? [`format(s) non mesuré(s) : ${manquants.join(', ')}`] : []),
+  ];
+  return c(
+    'mobile',
+    nom(largeurs),
+    problemes.length ? 'nonconforme' : reserves.length ? 'ameliorer' : 'ok',
+    'verifie',
+    problemes.length
+      ? `${problemes.length} débordement(s) : ${problemes.slice(0, 2).join(' ; ')}.`
+      : `${ecrans} écran(s) à ${largeurs.join(', ')} px : aucun défilement horizontal, aucun texte hors de sa boîte${reserves.length ? ` ; ${reserves.join(' ; ')}` : ''}. Fiches et fenêtres ouvertes : à vérifier à la passe de design.`,
+    {
+      preconisation: problemes.length
+        ? 'Corriger les débordements listés dans reports/mobile.json (skill interface-socle § 5).'
+        : manquants.length
+          ? 'Relancer `npm run e2e:lot` (tous les formats).'
+          : 'Agrandir ou espacer les cibles listées dans reports/mobile.json (24 px au moins).',
+      ou: 'reports/mobile.json',
+      effort: 'moyen',
+    },
+  );
+}
+
 export function construireRapport(e) {
   const etapes = e.etapes ?? new Set();
   const prouve = (...noms) => noms.every((n) => etapes.has(n));
@@ -405,6 +454,7 @@ export function construireRapport(e) {
               : `${e.clavier.ecrans} écran(s), ${e.clavier.focusVerifies} focus vérifiés : lien d’évitement, focus visible (contour d’au moins 3:1), aucun piège, aucun tabindex positif. L’ordre logique de lecture reste à l’audit humain.`,
             { preconisation: 'Corriger les problèmes listés dans reports/clavier.json.', ou: 'reports/clavier.json', effort: 'moyen' },
           ),
+      controleMobile(e.mobile),
       controleAuditRgaa(e.rgaa),
     ],
   });
@@ -898,6 +948,7 @@ export function collecter(racine = '.', { audit = true } = {}) {
     couvertureVide: resume?.total?.lines?.total === 0,
     etapes: etapesProuvees(racine),
     clavier: lireJson(join(racine, 'reports', 'clavier.json')),
+    mobile: lireJson(join(racine, 'reports', 'mobile.json')),
     versions,
     auditOutils,
     mutation: scoreMutation,

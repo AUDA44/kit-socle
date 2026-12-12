@@ -72,7 +72,10 @@ export function Page({ titre, actions, fil, pleinePage = false, condensable = fa
                   className="w-0 min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-muted"
                   data-testid="recherche-globale"
                 />
-                <Kbd>Ctrl K</Kbd>
+                {/* Raccourci clavier masqué sur écran tactile sans souris (téléphone, tablette) : il n'y sert à rien. */}
+                <span className="contents [@media(hover:none)]:hidden">
+                  <Kbd>Ctrl K</Kbd>
+                </span>
               </label>
             )}
             {!modeImpose && (

@@ -24,6 +24,15 @@ Tester au niveau le plus bas qui prouve le critère. Plus bas = plus rapide, plu
 
 Un droit se teste sur **chaque couche** où il est appliqué (`docs/socle/STOCKAGE_SECURITE.md`) : l'écran qui masque un bouton ne prouve rien pour le serveur.
 
+**Environnement et durée (v24.2, leçons du terrain)**
+
+| Cas | Règle |
+|---|---|
+| Fichier `.test.ts` (règle, données, outil) | Tourne sous node, sans navigateur simulé : plus rapide. S'il touche au DOM (`document`, `window`, `localStorage`…), il déclare `// @vitest-environment jsdom` en première ligne. Message « document is not defined » ou « window is not defined » : `npm run tests:environnement` repère et annote |
+| Fichier `.test.tsx` (écran) | Tourne sous jsdom, sans annotation |
+| Test qui mesure une **durée** (performance, temps réel) | Projet `perf`, lancé à la demande (`npm run perf`), jamais dans les tests lancés à chaque contrôle : une durée varie d'une machine à l'autre |
+| Test de **volume** ou de **concurrence** qui vérifie un **résultat** (aucune perte, aucune corruption, ordre respecté) | Reste dans les tests lancés à chaque contrôle, même s'il prend quelques secondes, à condition d'être déterministe : horloge simulée, ordre des opérations fixé, aucune attente réelle |
+
 ## 2. Données d'essai
 
 - Toujours fictives : noms inventés, montants ronds, dates fixes. Jamais de donnée réelle, même anonymisée.

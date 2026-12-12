@@ -30,7 +30,7 @@ export function DemoPage() {
         dernière modification, Ctrl+Y la rétablit.
       </Banner>
       {pret && (
-        <section aria-label="Jeu de démonstration" className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+        <section aria-label="Jeu de démonstration" className="grid grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-4">
           {indicateurs.map((e, i) => (
             <KpiCard
               key={e.id}

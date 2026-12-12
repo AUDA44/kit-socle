@@ -24,13 +24,14 @@ Copilot : choisir l'agent **Cadreur**, **Constructeur**, **Relecteur**, **Expert
 | `npm run check` | Typecheck + frontières entre modules + tests + build du fichier HTML unique |
 | `npm run check:tache` | **À chaque tâche, avant le commit** : choisit seul `check:rapide` (tâche ordinaire) ou `check:all` (depuis le dernier contrôle complet réussi : zone sensible, plus de 20 fichiers, ou 5 commits) et affiche ses raisons ; `-- --complet` force le contrôle complet (S00 et tâches du socle à construire) |
 | `npm run check:rapide` | Typecheck + frontières + tests touchés depuis le dernier commit |
+| `npm run tests:environnement` | Les `.test.ts` tournent sous node, les `.test.tsx` sous jsdom (v24.2) : lance les `.test.ts` sous node et annote `// @vitest-environment jsdom` ceux qui échouent faute d'API du navigateur (« document is not defined ») ; `-- --affiner` retire les annotations posées par prudence à la mise à jour |
 | `npm run module-optionnel -- qualite` | Installe un module optionnel choisi au cadrage (D8 = B : écran Administration › Qualité) ; `--maj` le remplace par la source du kit ; la copie installée ne se modifie jamais à la main |
 | `npm run nouveau-module -- <id> "<Nom>" <PREFIXE>` | Squelette conforme d'un nouveau module, enregistré dans `src/modules/index.ts` |
 | `npm run nouveau-module -- <id> "<Nom>" <PREFIXE> --maquette "titre:texte,statut:liste(A\|B),echeance:date" --vues "kanban:statut,calendrier:echeance,indicateurs,export"` | Module maquette (cadrage express) : liste filtrable, fiche, formulaire de création, vues demandées (Kanban, calendrier, indicateurs, export Excel, avis), exemples réalistes et liens entre modules (`ref(module)`) |
 | `npm run theme-couleurs -- <id> "<Nom>" "#RRGGBB" … --defaut` | Thème Glassy aux couleurs d'une marque, lisibilité AA garantie (charte citée au cadrage) |
 | `npm run e2e` | Tests Playwright sur le fichier livré, ouvert en `file://` |
 | `npm run check:all` | `check` puis `e2e` |
-| `npm run check:lot` | Fin de lot : `check:all` avec la couverture mesurée au même passage + budget + traçabilité + skills + accessibilité, clavier, affichage mobile à 320 px, captures et sobriété par écran + documents de conformité, fiche RSE et rapport qualité (`reports/qualite.json`) |
+| `npm run check:lot` | Fin de lot : `check:all` avec la couverture mesurée au même passage + budget + traçabilité + skills + accessibilité, clavier, affichage téléphone et tablette (320, 768, 1024 px), captures et sobriété par écran + documents de conformité, fiche RSE et rapport qualité (`reports/qualite.json`) |
 | `npm run lecons:exporter` | Leçons de `plan/LECONS.md` : export des seules règles vers `reports/lecons-<date>.json`, à relire puis déposer dans le dépôt du kit (v23) |
 | `npm run tracabilite` | Règles métier ↔ tests, tâches ↔ plan, modules de la SPEC ↔ tâches |
 | `npm run couverture` | Couverture des règles métier (`domain/`, seuil 90 %) |
@@ -48,4 +49,4 @@ Copilot : choisir l'agent **Cadreur**, **Constructeur**, **Relecteur**, **Expert
 | `npm run garde-fous:valider "motif"` | **Humain seulement** : valide les demandes de `plan/GARDE-FOUS.md` et committe la nouvelle référence |
 | `npm run deployer:github` | V2, V3 : lance le bouton GitHub « Déployer » sur demande de l'utilisateur ; refusé si l'environnement GitHub « production » n'exige pas l'approbation d'un relecteur ; rien ne part avant cette approbation |
 | `npm run deployer` | **Humain seulement** (choix D5) : contrôles complets puis déploiement de la version commitée ; `-- --essai` (à blanc, permis à l'agent), `-- --retour` (version précédente). Voir `docs/socle/DEPLOIEMENT.md` |
-| `npm run e2e:lot` / `npm run captures:maj` | Accessibilité, clavier, affichage mobile à 320 px (`reports/mobile.json`), captures comparées et sobriété par écran (`reports/sobriete.json`) / mise à jour volontaire des captures de référence |
+| `npm run e2e:lot` / `npm run captures:maj` | Accessibilité, clavier, affichage téléphone et tablette à 320, 768 et 1024 px et tiroir du menu (`reports/mobile.json`), captures comparées et sobriété par écran (`reports/sobriete.json`) / mise à jour volontaire des captures de référence |

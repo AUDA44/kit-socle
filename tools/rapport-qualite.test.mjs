@@ -79,6 +79,32 @@ describe('rapport qualité', () => {
       expect(controle(avec, d, id).statut, `${d}/${id}`).toBe('ok');
     const probleme = construireRapport(entrees({ clavier: { ecrans: 9, focusVerifies: 3, problemes: ['#/ · focus invisible'] } }));
     expect(controle(probleme, 'accessibilite', 'clavier').statut).toBe('nonconforme');
+    // Téléphone et tablette (v24.2) : reports/mobile.json.
+    expect(controle(sans, 'accessibilite', 'mobile').statut).toBe('ameliorer');
+    const mesure = (largeurPage, textes = [], cibles = []) => ({ largeurPage, largeurFenetre: 320, textes, cibles });
+    const mobile = (ecrans) =>
+      construireRapport(
+        entrees({
+          mobile: {
+            formats: {
+              telephone: { largeur: 320, ecrans },
+              'tablette-portrait': { largeur: 768, ecrans: [] },
+              'tablette-paysage': { largeur: 1024, ecrans: [] },
+            },
+          },
+        }),
+      );
+    expect(controle(mobile([{ route: '#/', mesure: mesure(320) }]), 'accessibilite', 'mobile').statut).toBe('ok');
+    expect(controle(mobile([]), 'accessibilite', 'mobile').nom).toBe('Téléphone et tablette (320, 768, 1024 px)');
+    const incomplet = construireRapport(entrees({ mobile: { formats: { telephone: { largeur: 320, ecrans: [] } } } }));
+    expect(controle(incomplet, 'accessibilite', 'mobile').statut).toBe('ameliorer');
+    expect(controle(incomplet, 'accessibilite', 'mobile').detail).toMatch(/non mesuré\(s\) : tablette-portrait, tablette-paysage/);
+    expect(controle(mobile([{ route: '#/', mesure: mesure(320, [], ['bouton : 13 × 13 px']) }]), 'accessibilite', 'mobile').statut).toBe(
+      'ameliorer',
+    );
+    const deborde = controle(mobile([{ route: '#/a', mesure: mesure(408) }]), 'accessibilite', 'mobile');
+    expect(deborde.statut).toBe('nonconforme');
+    expect(deborde.detail).toMatch(/320 px · #\/a défile horizontalement/);
     const versions = construireRapport(entrees({ versions: { inexactes: ['react@^18.0.0'], verrou: true, verrouCoherent: false } }));
     expect(controle(versions, 'dependances', 'versions').statut).toBe('ameliorer');
     expect(controle(versions, 'dependances', 'versions').detail).toMatch(/react@\^18/);

@@ -78,7 +78,9 @@ export function libelle(id: string, titre: string): string {
   return \`\${id} · \${titre}\`;
 }
 `,
-  'domain/regles.test.ts': `import { describe, expect, it } from 'vitest';
+  'domain/regles.test.ts': `// Règles pures : tourne sous node (rapide). Un test qui touche au DOM est un .test.tsx, ou porte en tête l'annotation
+// d'environnement jsdom de Vitest (npm run tests:environnement la repère et l'ajoute).
+import { describe, expect, it } from 'vitest';
 import { libelle } from './regles';
 
 describe('${id} · règles', () => {

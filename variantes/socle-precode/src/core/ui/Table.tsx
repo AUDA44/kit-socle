@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { cx } from './cx';
 import { Icon } from './Icon';
 import { ariaSort, sensSuivant, trierLignes, type EtatTri, type ValeurTri } from './logiqueTableau';
@@ -25,6 +25,13 @@ export interface ColonneTable<T> {
    * une liste dense dont toutes les colonnes ne tiennent qu'à partir de 1 920 px. Même exigence : l'information reste ailleurs.
    */
   tertiaire?: boolean;
+  /**
+   * Colonne souple (texte long tronqué : titre, client) : elle prend cette part (en % de la largeur du tableau) de la place libre
+   * au lieu d'une largeur figée ; son contenu est un `TexteSouple` (plancher, plafond, points de suspension), qui ne compte que
+   * pour son plancher dans la largeur minimale du tableau. Une liste dense tient ainsi malgré une police plus large ou une barre
+   * de défilement verticale, et le texte s'élargit quand il y a de la place.
+   */
+  souple?: number;
 }
 
 export interface TableProps<T> {
@@ -45,6 +52,8 @@ export interface TableProps<T> {
   testIdLigne?: (ligne: T) => string;
   /** Lignes denses sur une seule ligne (40 px) : le tableau défile horizontalement plutôt que de renvoyer à la ligne. */
   compacte?: boolean;
+  /** Espacement horizontal des cellules réduit (8 px au lieu de 12) : listes denses qui doivent tenir menu ouvert. */
+  serree?: boolean;
   /** Ordre affiché des lignes (clés), après tri : navigation précédent / suivant d'une fiche. */
   onOrdre?: (cles: readonly string[]) => void;
   /**
@@ -57,6 +66,34 @@ export interface TableProps<T> {
 }
 
 const ALIGN = { gauche: 'text-left', droite: 'text-right', centre: 'text-center' } as const;
+
+/** Largeur d'en-tête : part de la place libre pour une colonne souple, sinon `largeur`. */
+function styleEntete<T>(c: ColonneTable<T>) {
+  if (c.souple !== undefined) return { width: `${c.souple}%` };
+  return c.largeur !== undefined ? { width: c.largeur } : undefined;
+}
+
+export interface TexteSoupleProps extends HTMLAttributes<HTMLSpanElement> {
+  /** Largeur en dessous de laquelle le texte ne se resserre plus (le tableau défile alors). */
+  min: string;
+  /** Largeur au-delà de laquelle le texte ne s'élargit plus. */
+  max?: string;
+}
+
+/**
+ * Texte d'une colonne souple (`ColonneTable.souple`) : occupe la largeur de la cellule entre `min` et `max`, tronqué par des
+ * points de suspension ; ne compte que pour `min` dans la largeur minimale du tableau (largeur nulle, plancher par `max()`).
+ * Un seul élément : sobriété des listes. Donner le texte complet en `title`.
+ */
+export function TexteSouple({ min, max, className, style, ...reste }: TexteSoupleProps) {
+  return (
+    <span
+      className={cx('block truncate', className)}
+      style={{ width: 0, minWidth: `max(${min}, 100%)`, maxWidth: max, ...style }}
+      {...reste}
+    />
+  );
+}
 
 function valeurColonne<T>(c: ColonneTable<T>, ligne: T): ValeurTri {
   if (c.valeurTri) return c.valeurTri(ligne);
@@ -78,6 +115,7 @@ export function Table<T>({
   testIdLigne,
   onOrdre,
   compacte = false,
+  serree = false,
   limite,
   className,
   ...reste
@@ -94,6 +132,7 @@ export function Table<T>({
   const visibles = triees.slice(0, Math.max(affichees, indexActif + 1));
   const restantes = triees.length - visibles.length;
   const pas = limite ?? 0;
+  const padX = serree ? 'px-2' : 'px-3';
   // « Afficher N de plus » : le focus clavier passe sur la première ligne dépliée (le bouton peut disparaître).
   const corps = useRef<HTMLTableSectionElement>(null);
   const aFocaliser = useRef<number | null>(null);
@@ -123,12 +162,13 @@ export function Table<T>({
                 scope="col"
                 aria-sort={c.triable ? ariaSort(tri, c.cle) : undefined}
                 className={cx(
-                  'sticky top-0 z-[1] whitespace-nowrap border-b border-line bg-[var(--surface-opaque,var(--surface))] px-3 py-2.5 text-[12px] font-medium text-muted',
+                  'sticky top-0 z-[1] whitespace-nowrap border-b border-line bg-[var(--surface-opaque,var(--surface))] py-2.5 text-[12px] font-medium text-muted',
+                  padX,
                   ALIGN[c.alignement ?? 'gauche'],
                   c.secondaire && 'col-secondaire',
                   c.tertiaire && 'col-tertiaire',
                 )}
-                style={c.largeur !== undefined ? { width: c.largeur } : undefined}
+                style={styleEntete(c)}
               >
                 {c.triable ? (
                   <button
@@ -198,7 +238,8 @@ export function Table<T>({
                   <td
                     key={c.cle}
                     className={cx(
-                      'px-3 align-middle',
+                      padX,
+                      'align-middle',
                       compacte ? 'h-10 whitespace-nowrap py-1.5' : 'py-2.5',
                       ALIGN[c.alignement ?? 'gauche'],
                       c.mono && 'font-mono',
@@ -247,7 +288,8 @@ export function Table<T>({
                 <td
                   key={c.cle}
                   className={cx(
-                    'sticky bottom-0 border-t border-line-strong bg-surface px-3 py-2.5 font-semibold tabular-nums',
+                    'sticky bottom-0 border-t border-line-strong bg-surface py-2.5 font-semibold tabular-nums',
+                    padX,
                     ALIGN[c.alignement ?? 'gauche'],
                     c.secondaire && 'col-secondaire',
                     c.tertiaire && 'col-tertiaire',

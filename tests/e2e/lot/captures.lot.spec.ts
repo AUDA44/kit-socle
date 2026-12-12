@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { devices, expect, test, type Page, type TestInfo } from '@playwright/test';
 import { ouvrirAvecApparence } from './app';
 import { routesDeLApplication } from './routes';
 
@@ -60,5 +60,41 @@ test('Captures : tous les écrans', async ({ page }, info) => {
       continue;
     }
     await expect.soft(page).toHaveScreenshot(nom, { ...options, maxDiffPixelRatio: 0.01 });
+  }
+});
+
+// Téléphone et tablette (v24.2) : accueil menu fermé et menu ouvert (tiroir), en thème Classique clair.
+async function capturer(page: Page, info: TestInfo, nom: string) {
+  const reference = info.snapshotPath(nom);
+  const options = { animations: 'disabled' as const, scale: 'css' as const, mask: [page.locator('time, [data-capture-masque]')] };
+  if (!existsSync(reference) && info.config.updateSnapshots !== 'all') {
+    mkdirSync(dirname(reference), { recursive: true });
+    await page.screenshot({ path: reference, ...options });
+    info.annotations.push({ type: 'référence créée', description: `${reference} — à committer` });
+    if (process.env.CI) throw new Error(`Capture de référence absente en intégration continue : ${reference} (à ajouter au dépôt).`);
+    return;
+  }
+  await expect.soft(page).toHaveScreenshot(nom, { ...options, maxDiffPixelRatio: 0.01 });
+}
+
+test.describe('Captures : téléphone et tablette', () => {
+  // Sans `defaultBrowserType` (interdit dans un groupe : il forcerait un autre processus de test).
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { defaultBrowserType, ...telephone } = devices['Pixel 7'];
+  test.use(telephone);
+  for (const format of [
+    { nom: 'telephone', largeur: 390, hauteur: 844 },
+    { nom: 'tablette', largeur: 768, hauteur: 1024 },
+  ]) {
+    test.describe(format.nom, () => {
+      test.use({ viewport: { width: format.largeur, height: format.hauteur } });
+      test(`Capture : ${format.nom}, menu fermé puis ouvert`, async ({ page }, info) => {
+        await ouvrirAvecApparence(page, 'classique', 'clair');
+        await capturer(page, info, `${format.nom}-menu-ferme.png`);
+        await page.getByTestId('ouvrir-menu').click();
+        await page.getByTestId('menu-tiroir').waitFor();
+        await capturer(page, info, `${format.nom}-menu-ouvert.png`);
+      });
+    });
   }
 });

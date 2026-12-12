@@ -269,18 +269,38 @@ th {
   .entete-page__ligne {
     flex-wrap: nowrap;
   }
+  /* v24.2 : les actions gardent leur largeur naturelle (jamais rétrécies, ce qui les ferait passer à la ligne pour une
+     fraction de pixel) mais laissent au titre une largeur lisible (20rem, ou 45 % d'une zone plus étroite) ; quand elles
+     ne tiennent pas à côté, elles passent sur plusieurs lignes au lieu d'écraser le titre (tablette, nombreuses actions).
+     Quand tout tient, rien ne change. */
   .entete-page__titre {
     flex: 1 1 auto;
-    min-width: 9rem;
+    min-width: min(20rem, 45%);
   }
   .entete-page__actions {
-    flex: 0 1000 auto;
-    flex-wrap: nowrap;
+    flex: 0 0 auto;
+    max-width: calc(100% - min(20rem, 45%) - 0.75rem);
+    flex-wrap: wrap;
     justify-content: flex-end;
   }
+  /* Recherche à sa largeur naturelle (celle qu'elle avait déjà au bureau, rétrécie depuis 340 px) : avec des actions qui
+     peuvent passer à la ligne, une base de 340 px la ferait passer seule à la ligne. */
   .entete-page__actions > [data-recherche-entete] {
-    flex: 0 1 340px;
+    flex: 0 1 auto;
   }
+}
+
+/* En-tête et tiroir : couleur du menu posée sur le fond de l'application, opaque même quand le thème rend le menu
+   translucide (Glassy) : le contenu qui défile dessous ou la page derrière le tiroir ne transparaissent pas. */
+.fond-menu-opaque {
+  background: linear-gradient(var(--side), var(--side)), var(--bg);
+}
+
+/* Téléphone et tablette (v24.2) : cibles de l'en-tête d'au moins 44 px, y compris les actions fournies par les modules
+   (cloche des notifications). */
+.entete-mobile__actions button {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .page-condensee [data-testid='page-fil'] {
@@ -290,7 +310,8 @@ th {
   font-size: 20px;
 }
 
-@media (min-width: 800px) {
+/* Écran large (seuil unique : src/core/app/seuils.ts) : menu latéral à hauteur de fenêtre. En dessous, en-tête et tiroir. */
+@media screen(bureau) {
   .socle-coquille {
     height: 100dvh;
     min-height: 0;

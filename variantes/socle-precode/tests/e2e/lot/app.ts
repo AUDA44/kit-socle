@@ -24,7 +24,8 @@ export async function ouvrirAvecApparence(
   // Animations d'apparition neutralisées : contrôles et captures portent sur l'état final des écrans.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`${appUrl}#/demo`);
-  await page.getByTestId('menu-lateral').waitFor();
+  // Coquille prête : menu latéral (écran large) ou barre d'en-tête (téléphone, tablette, v24.2).
+  await page.locator('[data-testid="menu-lateral"], [data-testid="entete-mobile"]').first().waitFor();
   // Polices chargées et premier rendu stabilisé (démonstration amorcée en mémoire).
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);

@@ -615,7 +615,7 @@ export function AjouterEnMasse({
           {tableau && correspondances && (
             <section className="flex flex-col gap-3 rounded-xl border border-line-soft p-4" aria-label="Correspondance des colonnes">
               <h3 className="m-0 text-[14px] font-semibold">Correspondance des colonnes</h3>
-              <div className="grid gap-3 md:grid-cols-3">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3">
                 {CHAMPS_IMPORT_UTILISATEURS.map((champ) => (
                   <label key={champ} className="flex flex-col gap-1 text-[12px] text-muted">
                     {LIBELLES_CHAMPS[champ]}
@@ -679,7 +679,7 @@ export function AjouterEnMasse({
 
               {plan && (
                 <section className="flex flex-col gap-3" aria-label="Aperçu du lot">
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 lg:grid-cols-4">
                     <p className="m-0 rounded-lg bg-surface-2 p-3 text-[12px]">
                       <strong>{plan.comptesCrees}</strong> compte(s) à créer
                     </p>

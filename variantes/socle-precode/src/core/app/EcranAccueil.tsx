@@ -34,7 +34,7 @@ export function EcranAccueil({ titre, sousTitre, children, ...reste }: EcranAccu
   const { theme, basculerTheme, modeImpose } = useTheme();
   return (
     <div className="flex min-h-screen flex-wrap bg-bg" data-testid={reste['data-testid']}>
-      <section className="relative flex flex-[1_1_480px] flex-col justify-center gap-7 overflow-hidden bg-side p-14 text-side-ink">
+      <section className="relative flex flex-[1_1_480px] flex-col justify-center gap-7 overflow-hidden bg-side p-6 text-side-ink sm:p-14">
         <div className="flex items-center gap-3">
           <div
             aria-hidden="true"
@@ -47,7 +47,7 @@ export function EcranAccueil({ titre, sousTitre, children, ...reste }: EcranAccu
             <span className="text-[13px] text-side-sub">{SOUS_TITRE_APPLICATION}</span>
           </div>
         </div>
-        <p className="m-0 max-w-[460px] text-[34px] font-semibold leading-tight tracking-[-0.02em] text-side-ink-strong">
+        <p className="m-0 max-w-[460px] text-[clamp(24px,8vw,34px)] font-semibold leading-tight tracking-[-0.02em] text-side-ink-strong [overflow-wrap:anywhere]">
           {ACCROCHE_APPLICATION}
         </p>
         <ul className="m-0 flex max-w-[440px] list-none flex-col gap-3.5 p-0 text-[14px]">

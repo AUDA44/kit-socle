@@ -17,7 +17,7 @@ export { ProgressBar, type SegmentProgression } from './ProgressBar';
 export { Ring } from './Ring';
 export { RepereJalon } from './RepereJalon';
 export { Segmented, type OptionSegmented } from './Segmented';
-export { Table, type ColonneTable } from './Table';
+export { Table, TexteSouple, type ColonneTable, type TexteSoupleProps } from './Table';
 export { Tag, type TonTag } from './Tag';
 export { ToastProvider, useToast, type OptionsToast } from './Toast';
 export { Assistant, type AssistantProps, type EtapeAssistant } from './Assistant';

@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import { SEUIL_BUREAU_PX } from './src/core/app/seuils';
 
 // Les couleurs pointent vers les variables CSS de src/styles/tokens.css (thèmes × modes clair / sombre, src/styles/themes).
 const v = (nom: string) => `var(--${nom})`;
@@ -9,6 +10,8 @@ export default {
   darkMode: ['selector', '[data-mode="sombre"]'],
   theme: {
     extend: {
+      // Seuil unique téléphone et tablette / bureau (src/core/app/seuils.ts) : `@media screen(bureau)` et classes `bureau:`.
+      screens: { bureau: `${SEUIL_BUREAU_PX}px` },
       fontFamily: {
         sans: ['"IBM Plex Sans"', '"Segoe UI"', 'system-ui', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'Consolas', 'monospace'],

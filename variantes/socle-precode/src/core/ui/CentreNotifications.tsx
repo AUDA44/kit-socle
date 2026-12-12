@@ -157,7 +157,8 @@ export function CentreNotifications({
             setPosition(
               alignement === 'fin'
                 ? { top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) }
-                : { top: r.bottom + 8, left: Math.max(8, r.left) },
+                : // Panneau aligné sur la cloche, mais jamais hors de l'écran (cloche à droite de l'en-tête mobile).
+                  { top: r.bottom + 8, left: Math.max(8, Math.min(r.left, window.innerWidth - Math.min(352, window.innerWidth - 32) - 8)) },
             );
           setOuvert((o) => !o);
         }}

@@ -177,7 +177,7 @@ function Rapport({ rapport }: { rapport: RapportIntegre }) {
     <div className="flex flex-col gap-5" data-testid="page-qualite-contenu" data-capture-masque="">
       {perime && <BandeauPerime rapport={rapport} />}
 
-      <section aria-label="Chiffres clés" className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
+      <section aria-label="Chiffres clés" className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-3">
         <ChiffreCle
           ordre={0}
           valeur={comptes.nonconforme}
@@ -196,7 +196,7 @@ function Rapport({ rapport }: { rapport: RapportIntegre }) {
         />
       </section>
 
-      <section className="grid grid-cols-1 items-stretch gap-4 2xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+      <section className="grid grid-cols-1 items-stretch gap-4 2xl:grid-cols-[minmax(0,2fr)_minmax(min(300px,100%),1fr)]">
         <Card as="section" aria-label="Profil de qualité par domaine" ordre={4} className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="m-0 text-[15px] font-semibold">Profil de qualité par domaine</h2>
@@ -264,7 +264,7 @@ function Rapport({ rapport }: { rapport: RapportIntegre }) {
         {domaine.controles.length === 0 ? (
           <p className="m-0 text-[13px] text-muted">Aucun contrôle dans ce domaine.</p>
         ) : (
-          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-2.5 p-0">
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-2.5 p-0">
             {domaine.controles.map((c) => (
               <li
                 key={c.id}

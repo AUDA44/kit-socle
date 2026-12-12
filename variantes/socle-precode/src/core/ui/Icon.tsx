@@ -88,6 +88,7 @@ const ICONES = {
   annuler: <path d="M9 14l-4-4 4-4M5 10h9a5 5 0 0 1 0 10h-2" />,
   filtre: <path d="M4 5h16l-6 8v5l-4 2v-7z" />,
   fermer: <path d="M6 6l12 12M18 6L6 18" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   coche: <path d="M5 12l5 5 9-10" />,
   jalon: <path d="M12 2l10 10-10 10L2 12z" fill="currentColor" stroke="none" />,
   dossier: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,

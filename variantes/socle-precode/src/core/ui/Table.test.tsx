@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Table, type ColonneTable } from './Table';
+import { Table, TexteSouple, type ColonneTable } from './Table';
 
 afterEach(cleanup);
 
@@ -85,6 +85,45 @@ describe('Table', () => {
     cleanup();
     render(<Table legende="Essai" colonnes={COLONNES} lignes={LIGNES} cleLigne={(l) => l.ref} data-testid="t" />);
     expect(screen.getByTestId('t').className).not.toContain('table-colonnes-secondaires');
+  });
+
+  it('colonne souple : en-tête en part de la largeur ; TexteSouple borné (plancher, plafond), tronqué, en un seul élément', () => {
+    const colonnes = COLONNES.map((c) =>
+      c.cle === 'nom'
+        ? {
+            ...c,
+            souple: 60,
+            rendu: (l: Ligne) => (
+              <TexteSouple min="6rem" max="13rem" title={l.nom}>
+                {l.nom}
+              </TexteSouple>
+            ),
+          }
+        : c,
+    );
+    render(<Table legende="Essai" colonnes={colonnes} lignes={LIGNES} cleLigne={(l) => l.ref} />);
+    expect(screen.getByRole('columnheader', { name: /Nom/ }).style.width).toBe('60%');
+    expect(screen.getByRole('columnheader', { name: /Montant/ }).style.width).toBe('');
+    const texte = screen.getByText('alpha');
+    expect(texte.parentElement?.tagName).toBe('TD');
+    expect(texte.getAttribute('title')).toBe('alpha');
+    expect(texte.className).toContain('truncate');
+    expect(texte.style.width).toBe('0px');
+    expect(texte.style.minWidth).toBe('max(6rem, 100%)');
+    expect(texte.style.maxWidth).toBe('13rem');
+  });
+
+  it('serrée : espacement horizontal de 8 px (en-têtes, cellules, pied) au lieu de 12', () => {
+    render(<Table legende="Essai" colonnes={COLONNES} lignes={LIGNES} cleLigne={(l) => l.ref} pied={{ nom: 'Total' }} serree />);
+    for (const el of [
+      screen.getByRole('columnheader', { name: /Nom/ }),
+      screen.getByText('alpha').closest('td'),
+      screen.getByText('Total').closest('td'),
+    ])
+      expect(el?.className.split(' ')).toEqual(expect.arrayContaining(['px-2']));
+    cleanup();
+    render(<Table legende="Essai" colonnes={COLONNES} lignes={LIGNES} cleLigne={(l) => l.ref} />);
+    expect(screen.getByText('alpha').closest('td')?.className.split(' ')).toEqual(expect.arrayContaining(['px-3']));
   });
 
   it('sans ligne : contenu vide et pas de pied', () => {

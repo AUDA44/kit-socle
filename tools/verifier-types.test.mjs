@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,7 +86,10 @@ describe('hook de typecheck après modification (v24)', () => {
   });
 });
 
-// Chemin réel du hook : script lancé comme par Claude Code (JSON sur stdin, CLAUDE_PROJECT_DIR), vrai tsc.
+// Chemin réel du hook : script lancé comme par Claude Code (JSON sur stdin, CLAUDE_PROJECT_DIR), vrai tsc (3 compilations,
+// ~20 s). Lancé dans le dépôt du kit (dossier variantes/), où l'outil peut changer, ou avec KIT_TESTS_OUTILS=1 ; sauté dans
+// une application, où l'outil est protégé par les garde-fous et ne change qu'à la mise à jour du kit (v24.2).
+const TSC_REEL = existsSync(join(KIT, 'variantes')) || process.env.KIT_TESTS_OUTILS === '1';
 describe('hook lancé comme par Claude Code', () => {
   const projet = mkdtempSync(join(tmpdir(), 'types-hook-'));
   mkdirSync(join(projet, 'src'));
@@ -105,26 +108,38 @@ describe('hook lancé comme par Claude Code', () => {
       encoding: 'utf8',
     });
 
-  it('fichier en erreur : code 2, erreur sur stderr', () => {
-    const r = lancer('faux.ts');
-    expect(r.status).toBe(2);
-    expect(r.stderr).toMatch(/src\/faux\.ts\(1,14\): error TS2322/);
-  }, 30_000);
+  it.runIf(TSC_REEL)(
+    'fichier en erreur : code 2, erreur sur stderr',
+    () => {
+      const r = lancer('faux.ts');
+      expect(r.status).toBe(2);
+      expect(r.stderr).toMatch(/src\/faux\.ts\(1,14\): error TS2322/);
+    },
+    30_000,
+  );
 
-  it('fichier propre (erreur ailleurs) : code 0, aucun message', () => {
-    const r = lancer('propre.ts');
-    expect(r.status).toBe(0);
-    expect(r.stderr).toBe('');
-  }, 30_000);
+  it.runIf(TSC_REEL)(
+    'fichier propre (erreur ailleurs) : code 0, aucun message',
+    () => {
+      const r = lancer('propre.ts');
+      expect(r.status).toBe(0);
+      expect(r.stderr).toBe('');
+    },
+    30_000,
+  );
 
   it('KIT_VERIF_TYPES=0 et JSON invalide : code 0 sans rien lancer', () => {
     expect(lancer('faux.ts', { env: { KIT_VERIF_TYPES: '0' } }).status).toBe(0);
     expect(lancer('faux.ts', { entree: '{pas du json' }).status).toBe(0);
   });
 
-  it('script atteint par un lien symbolique : le hook s’exécute quand même', () => {
-    expect(lancer('faux.ts', { script: join(lien, 'verifier-types.mjs') }).status).toBe(2);
-  }, 30_000);
+  it.runIf(TSC_REEL)(
+    'script atteint par un lien symbolique : le hook s’exécute quand même',
+    () => {
+      expect(lancer('faux.ts', { script: join(lien, 'verifier-types.mjs') }).status).toBe(2);
+    },
+    30_000,
+  );
 
   it('hook de sécurité atteint par un lien symbolique : il bloque toujours', () => {
     const r = spawnSync(process.execPath, [join(lien, 'garde-claude.mjs')], {

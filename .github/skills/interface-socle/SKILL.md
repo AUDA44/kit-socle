@@ -60,17 +60,21 @@ Avant de créer un composant, vérifie qu'il n'existe pas déjà (`src/core/ui`,
 - Performance : pas de saccade en défilement d'une liste de 1 000 lignes ; fonds animés < 5 % de CPU sur un poste de bureau.
 - Captures de la vitrine en clair et en sombre jointes au compte rendu de lot (Playwright `page.screenshot`), pour relecture humaine.
 
-## 5. Mobile (v24.1, vérifié en fin de lot par `tests/e2e/lot/mobile.lot.spec.ts`)
+## 5. Téléphone et tablette (v24.1, v24.2 ; vérifié en fin de lot par `tests/e2e/lot/mobile.lot.spec.ts`)
 
-Chaque écran reste lisible et utilisable à **320 px** de large (RGAA 10.11, WCAG 1.4.10), même si le cadrage dit « sur PC » : un zoom à 400 % donne la même largeur.
+Chaque écran reste lisible et utilisable à **320 px** (téléphone), **768 px** (tablette en portrait) et **1024 px** (tablette en paysage, menu latéral), même si le cadrage dit « sur PC » : un zoom à 400 % donne la même largeur (RGAA 10.11, WCAG 1.4.10).
+
+**Coquille (socle, à ne pas refaire dans un module).** Seuil unique `SEUIL_BUREAU_PX` (1024 px) dans `src/core/app/seuils.ts`, repris par Tailwind (écran `bureau:`, `@media screen(bureau)` dans `socle.css`) et par `useEcranLarge()`. À partir du seuil : menu latéral réductible. En dessous : barre d'en-tête fixe (bouton « Menu », logo, nom, actions des modules comme la cloche, cibles de 44 px) et menu complet dans un tiroir à gauche (tout l'écran sur téléphone, 320 px sur tablette ; Échap, clic sur le fond ou choix d'une page le ferment ; focus piégé puis rendu ; page bloquée dessous). Une action de module (`actionCoquille`) apparaît dans la barre d'en-tête : rien à prévoir de plus.
 
 | Règle | Comment |
 |---|---|
-| Pas de défilement horizontal de la page | Seul un tableau ou un Kanban défile, dans son conteneur `overflow-x-auto` ; jamais la page |
-| Grilles qui passent à une colonne | `grid-cols-[repeat(auto-fit,minmax(220px,1fr))]`, ou `grid-cols-[minmax(0,1fr)] md:grid-cols-3` (une colonne qui peut rétrécir : un champ de formulaire n'impose pas sa largeur) ; jamais `grid-cols-2`, `-3` ou `-4` sans préfixe |
-| Aucun texte qui déborde de sa boîte | Montants et libellés longs : `KpiCard` (taille qui s'adapte, retour à la ligne), sinon `min-w-0` et `[overflow-wrap:anywhere]` ; une coupure voulue se fait avec `truncate` |
+| Pas de défilement horizontal de la page | Seul un tableau ou un Kanban défile, dans son conteneur (`Table` le fait) ; jamais la page |
+| Grilles qui passent à une colonne | `grid-cols-[minmax(0,1fr)] md:grid-cols-3` (une colonne qui peut rétrécir : un champ de formulaire n'impose pas sa largeur), ou `grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))]` (le `min(…,100%)` évite qu'une colonne de 220 px déborde d'un écran plus étroit) ; jamais `grid-cols-2`, `-3` ou `-4` sans préfixe, ni `grid` avec un seul `md:grid-cols-N` (sa colonne implicite prend la largeur du plus long contenu) |
+| Liste de définitions | `grid-cols-[auto_minmax(0,1fr)]`, pas `[auto_1fr]` |
+| Aucun texte qui déborde de sa boîte | `KpiCard` : libellé qui passe à la ligne, valeur insécable (« 300 000 € » ne se coupe jamais) qui ne rapetisse que si sa longueur l'exige ; ailleurs `min-w-0` et `[overflow-wrap:anywhere]` ; une coupure voulue se fait avec `truncate` ; une boîte `overflow-hidden` ne cache pas un débordement au test |
+| Liste dense | `Table` : colonne `souple` (part de la place libre) dont le texte est un `TexteSouple` (largeur minimale, points de suspension), `serree` pour un espacement de 8 px |
 | Rangées texte + bouton | Le texte garde une base (`basis-48`) pour que le bouton passe à la ligne au lieu de l'écraser (`Banner` le fait) |
-| Cibles tactiles | 24 × 24 px au moins, ou assez d'espace autour (WCAG 2.5.8) : signalé par le test, à corriger à la passe de design |
+| Cibles tactiles | 24 × 24 px au moins, ou assez d'espace autour (WCAG 2.5.8) : signalé par le test, à corriger à la passe de design ; 44 px dans la barre d'en-tête et le tiroir |
 | Marges des tests de mise en page | Un test « sans débordement » d'une zone précise garde une marge d'au moins 32 px : à 0 px près, une barre de défilement ou une police de secours suffit à le faire tomber (leçon remontée, v24.1) |
 
-Le test mesure en mouvement réduit (valeurs finales) les écrans sans paramètre ; fiches, fenêtres et formulaires ouverts sont à vérifier à la main pendant la passe de design. Rapport détaillé : `reports/mobile.json`.
+Le test mesure en mouvement réduit (valeurs finales), aux trois largeurs, les écrans sans paramètre, le tiroir ouvert et l'écran de connexion ; il vérifie aussi le tiroir (page choisie, Échap, focus rendu) à 320 et 768 px. Fiches, fenêtres et formulaires ouverts sont à vérifier à la main pendant la passe de design. Rapport détaillé : `reports/mobile.json`.

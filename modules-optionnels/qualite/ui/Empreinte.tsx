@@ -93,7 +93,7 @@ export function Empreinte({ sobriete }: { sobriete: RapportQualite['sobriete'] }
         </Tag>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-3">
         <Chiffre
           valeur={formaterNombre(e.gParOuverture, 2)}
           unite="g"
@@ -139,7 +139,7 @@ export function Empreinte({ sobriete }: { sobriete: RapportQualite['sobriete'] }
         </div>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2.5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-2.5">
         <ChampVolume libelle="Utilisateurs" valeur={utilisateurs} onChange={setUtilisateurs} />
         <ChampVolume libelle="Ouvertures par jour" valeur={parJour} onChange={setParJour} />
         <ChampVolume libelle="Jours par an" valeur={jours} onChange={setJours} />
