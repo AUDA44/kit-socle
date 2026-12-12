@@ -1,0 +1,137 @@
+# Valider les garde-fous depuis GitHub (v24.4), téléphone compris, sans terminal.
+# 1. « Résumé » (lecture seule) : tableau des demandes de plan/GARDE-FOUS.md, comparées à la version du kit installée.
+# 2. « Demande de fusion » : calcule la nouvelle référence (garde-fous.mjs --valider-ci, refusé hors de ce workflow),
+#    la committe sur une branche garde-fous/<run> et ouvre une demande de fusion vers main avec le résumé (ou, si les
+#    réglages du dépôt ne le permettent pas, donne le lien pour l'ouvrir soi-même).
+# Le résumé est produit avec l'outil de mise à jour tel qu'à la dernière validation (tools/code-valide.mjs : historique
+# complet nécessaire). Le jeton d'écriture n'est donné qu'aux deux étapes qui en ont besoin, jamais au code du dépôt.
+# Rien n'arrive sur main tant que l'utilisateur n'a pas fusionné lui-même cette demande : sa fusion vaut approbation
+# (son compte et l'heure restent dans l'historique). L'agent n'a pas le droit de la fusionner (tools/garde-claude.mjs).
+# Lancement : bouton « Run workflow » (onglet Actions) ou, sur demande de l'utilisateur, npm run garde-fous:github.
+name: Valider les garde-fous
+
+on:
+  workflow_dispatch:
+    inputs:
+      motif:
+        description: 'Motif de la validation (obligatoire, ex. « mise à jour du kit v24.4 »)'
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: valider-garde-fous
+  cancel-in-progress: false
+
+jobs:
+  resume:
+    name: Résumé
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Demandes en attente, comparées au kit installé
+        run: |
+          node tools/resume-garde-fous.mjs --exiger --sortie "$RUNNER_TEMP/resume.md" > /dev/null || {
+            echo "::error::Aucune demande de garde-fous en attente : rien à valider."
+            cat "$RUNNER_TEMP/resume.md" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          cat "$RUNNER_TEMP/resume.md" >> "$GITHUB_STEP_SUMMARY"
+
+  reference:
+    name: Nouvelle référence (sans droit d'écriture)
+    needs: resume
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      MOTIF: ${{ inputs.motif }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Résumé pour la demande de fusion
+        run: node tools/resume-garde-fous.mjs --exiger --sortie "$RUNNER_TEMP/resume.md" > /dev/null
+      - name: Nouvelle référence des garde-fous (sur une branche, jamais sur main)
+        run: |
+          node tools/garde-fous.mjs --valider-ci "$MOTIF"
+          mkdir -p "$RUNNER_TEMP/reference/plan"
+          cp garde-fous.lock.json "$RUNNER_TEMP/reference/"
+          cp plan/GARDE-FOUS.md "$RUNNER_TEMP/reference/plan/"
+          cp "$RUNNER_TEMP/resume.md" "$RUNNER_TEMP/reference/"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reference-garde-fous
+          path: ${{ runner.temp }}/reference
+          retention-days: 7
+
+  demande-de-fusion:
+    # Seul job avec le droit d'écrire : il ne lance aucun code du dépôt (ni node, ni hooks git), il recopie les deux
+    # fichiers calculés par le job précédent, committe sur une branche et ouvre la demande de fusion.
+    name: Demande de fusion
+    needs: reference
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      MOTIF: ${{ inputs.motif }}
+      BRANCHE: garde-fous/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: reference-garde-fous
+          path: ${{ runner.temp }}/reference
+      - name: Commit de la branche
+        run: |
+          cp "$RUNNER_TEMP/reference/garde-fous.lock.json" garde-fous.lock.json
+          cp "$RUNNER_TEMP/reference/plan/GARDE-FOUS.md" plan/GARDE-FOUS.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCHE"
+          git add garde-fous.lock.json plan/GARDE-FOUS.md
+          git -c core.hooksPath=/dev/null commit -m "Garde-fous : $MOTIF" \
+            -m "Préparé par le workflow « Valider les garde-fous » : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            -m "Validé seulement par la fusion de cette demande par l'utilisateur."
+      - name: Envoi de la branche
+        env:
+          JETON: ${{ github.token }}
+        run: git -c core.hooksPath=/dev/null push "https://x-access-token:${JETON}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCHE"
+      - name: Demande de fusion
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Fusionnez cette demande vous-même pour valider les garde-fous : votre fusion vaut approbation. Sans elle, rien ne change."
+            echo
+            head -c 60000 "$RUNNER_TEMP/reference/resume.md"
+            [ "$(wc -c < "$RUNNER_TEMP/reference/resume.md")" -gt 60000 ] && echo && echo "… résumé complet : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            true
+          } > "$RUNNER_TEMP/corps.md"
+          if gh pr create --base main --head "$BRANCHE" --title "Garde-fous : $MOTIF" --body-file "$RUNNER_TEMP/corps.md"; then
+            echo "Demande de fusion ouverte : à fusionner par l'utilisateur." >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "Les réglages du dépôt ne laissent pas le workflow ouvrir la demande de fusion (c'est le réglage conseillé)."
+              echo "Ouvrez-la vous-même puis fusionnez-la : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCHE?expand=1"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

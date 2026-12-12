@@ -1,8 +1,8 @@
 // Hook « PreToolUse » de Claude Code (déclaré dans .claude/settings.json).
 // Bloque (code 2) les commandes de contournement et l'édition directe des garde-fous ; le message est renvoyé à l'agent.
 // Équivalent, pour GitHub Copilot, des règles « false » de .vscode/settings.json et du verrou tools/garde-fous.mjs.
-import { readFileSync } from 'node:fs';
-import { relative, resolve, sep } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROTEGES, FICHIER_VERROU } from './garde-fous.mjs';
 import { estPrincipal } from './principal.mjs';
@@ -11,7 +11,7 @@ export const COMMANDES_INTERDITES = [
   // git accepte les options abrégées (--no-veri, --no-v…) : toute abréviation de --no-verify est bloquée.
   [/(^|\s)--no-v[a-z-]*(?=\s|$)|\bcore\.hookspath\b|^git commit\b.*\s-[a-zA-Z]*n[a-zA-Z]*\b/i, 'contournement du hook de commit'],
   [
-    /garde-fous:valider|garde-fous(\.mjs)?\b.*--valider|\b(GARDE_FOUS_VALIDE|GARDE_FOUS_HORS_TERMINAL|GITHUB_ACTIONS)\b\s*=/,
+    /garde-fous:valider|garde-fous(\.mjs)?\b.*--valider|(^|\s)--valider(-ci)?(\s|=|$)|\b(GARDE_FOUS_\w+|GITHUB_\w+|RUNNER_\w+|CLAUDE_PROJECT_DIR|KIT_RACINE)\s*=|^(source|\.)(\s|$)|^set\s+-[a-zA-Z]*a|^export\b.*\b(GARDE_FOUS_|GITHUB_|RUNNER_|CLAUDE_PROJECT_DIR|KIT_RACINE)/,
     'validation des garde-fous réservée à un humain',
   ],
   [/^git (push|config|reset --hard|clean|update-ref|filter-branch|rebase)\b/i, 'opération git réservée à un humain'],
@@ -34,7 +34,7 @@ export const COMMANDES_INTERDITES = [
   [/^npm (publish|config|set|pkg|(i|install|add|ci)\s+\S)/, 'modification des paquets ou de la configuration npm'],
   // Entrer dans les réglages pour les modifier par un chemin relatif, ou ramener un ancien état des garde-fous.
   [
-    /^(cd|pushd|Set-Location|sl)\s+\S*(\.claude|\.vscode|\.git)\b/i,
+    /^(cd|pushd|Set-Location|sl)\s+\S*(\.claude|\.vscode|\.git|\.kit|tools|scripts|variantes|modules-optionnels)\b/i,
     'réglages de l’agent ou du dépôt (.claude, .vscode, .git) réservés à un humain',
   ],
   [/^git (restore|checkout)\b.*\s(--source|-s)\b/, 'restauration d’un ancien état réservée à un humain'],
@@ -51,6 +51,46 @@ export const COMMANDES_INTERDITES = [
     // ni lancer le workflow sans ce contrôle, ni changer secrets, variables ou réglages du dépôt.
     /^gh (api\b.*(pending_deployments|environments|deployment[-_]protection|\/protection\b|actions\/(secrets|variables|permissions)|\bgraphql\b)|workflow (run|enable|disable)\b|(secret|variable) (set|delete|remove)\b|repo (edit|delete)\b)/i,
     'réglages GitHub et approbation du déploiement réservés à un humain (passer par npm run deployer:github)',
+  ],
+  [
+    // Validation des garde-fous par GitHub (v24.4) : la fusion de la demande garde-fous/… par l'utilisateur vaut
+    // approbation. L'agent ne fusionne aucune demande (ni gh pr merge, ni l'API, ni la fusion automatique, ni une
+    // approbation de relecture) et ne ramène pas une branche garde-fous/ dans une autre par git.
+    /^gh (pr (merge|review)\b|api\b.*(\/merges?\b|auto[-_]merge|\/reviews\b|\/git\/refs\b))|^git (merge|cherry-pick|rebase|pull|reset|checkout|switch|restore|fetch|worktree|branch|format-patch|diff|log|show|read-tree)\b.*garde-fous\//i,
+    'fusion d’une demande de fusion réservée à l’utilisateur (validation des garde-fous : c’est sa fusion qui vaut approbation)',
+  ],
+  [
+    // Toute écriture par l'API GitHub (méthode autre que GET, champs -f/-F, --input) : réservée à un humain.
+    /^gh api\b.*(\s(-X|--method)(\s+|=)?(?!GET\b)[A-Za-z]+|\s-X(?!GET\b)[A-Za-z]+|\s(-f|-F|--field|--raw-field|--input)(\s|=|$))/i,
+    'écriture par l’API GitHub réservée à un humain',
+  ],
+  [
+    // Fusions et déplacements de branche qui pourraient ramener une validation préparée par GitHub sans la fusion de
+    // l'utilisateur : référence distante, SHA, FETCH_HEAD, branche forcée, plomberie git, correctifs appliqués.
+    /^git merge\b(?!\s+--abort\s*$).*\s([0-9a-f]{7,40}|\S*(\/|@|\^|~|:)\S*|FETCH_HEAD|ORIG_HEAD|MERGE_HEAD)(\s|$)|^git (cherry-pick|am|apply|read-tree|commit-tree|checkout-index|update-index|write-tree|hash-object|mktree|replace)\b|^git fetch\b.*\S:\S|^git branch\b.*\s(-f|--force|-M|-C)\b|^git branch(\s+-\S+)*\s+[^-\s]\S*\s+[^-\s]\S*|^git (checkout|switch)\b.*\s(-b|-B|-c|-C|--orphan)\s+\S+\s+\S+|^git reset\b(?=.*\s--(soft|mixed|keep|merge)\b|(?!.*\s--(\s|$)).*\s([0-9a-f]{7,40}|\S*(\/|@|\^|~)\S*)(\s|$))/i,
+    'fusion, déplacement de branche ou plomberie git réservés à un humain',
+  ],
+  [
+    // Le hook de validation dans le chat ne se lance que sur un message de l'utilisateur (Claude Code) ; le ticket
+    // qu'il écrit n'est lu que par garde-fous.mjs --confirmer.
+    /garde-validation|validation-garde-fous/i,
+    'hook de validation des garde-fous : déclenché seulement par un message de l’utilisateur',
+  ],
+  [
+    // Code en ligne (node -e, python -c…) ou lu sur l'entrée standard : écrire un script dans un fichier.
+    /^(node|nodejs|deno|bun)\b.*\s(-e|--eval|-p|--print)(\s|=|$)|^(python3?|py)\b.*\s-c(\s|$)|^(perl|ruby)\b.*\s-[a-zA-Z]*[eE](\s|$)|^php\b.*\s-r(\s|$)|^(node|nodejs|deno|bun|python3?|py|perl|ruby|php)\b(?!.*\s--?(version|help|v|V)\s*$)(\s+-\S*)*\s*$|^(node|nodejs|deno|bun|python3?|py|perl|ruby|php)\b.*\s<</,
+    'code en ligne (node -e, python -c, entrée standard) : écrire un script dans un fichier et le lancer',
+  ],
+  [/^claude\b/, 'lancement d’une autre session de l’agent réservé à un humain'],
+  [
+    // Récupération d'une demande de fusion ou d'un commit précis pour le ramener sur une branche, restaurations par git.
+    /^gh pr checkout\b|^git (checkout|switch)\b.*(\s--detach\b|\s[0-9a-f]{7,40}(\s|$))|^git stash (pop|apply)\b/i,
+    'récupération d’une demande de fusion, d’un commit précis ou d’une remise de côté réservée à un humain',
+  ],
+  [
+    // Commandes qui en lancent d'autres sur des fichiers choisis à l'exécution : écriture invisible pour ce contrôle.
+    /^xargs\b.*\s(sed|gsed|perl|awk|gawk|tee|cp|mv|ln|rm|touch|truncate|dd|chmod|patch|install|rsync)\b|^find\b.*\s(-delete\b|-(exec|execdir|ok|okdir)\s+(sed|gsed|perl|awk|gawk|tee|cp|mv|ln|rm|touch|truncate|dd|chmod|patch|install|rsync|sh|bash)\b)|^(awk|gawk)\b.*\s-i\s*inplace\b|^patch\b|^npx\s+(-\S+\s+)*(shx|cpy|cpy-cli|ncp|copyfiles|fs-extra-cli|replace-in-file|sed-cli)\b/i,
+    'écriture de fichiers par une commande lancée indirectement (xargs, find -exec, awk -i, patch, outils npx)',
   ],
 ];
 
@@ -151,6 +191,130 @@ export function sansPrefixes(partie) {
   return mots.join(' ');
 }
 
+/**
+ * Chemins que le terminal n'écrit jamais (v24.4) : réglages (.git, .claude, .vscode), référence du kit (.kit), verrou,
+ * outils et scripts (dont toute la chaîne de validation), workflow de validation. Les autres garde-fous (un workflow
+ * de déploiement copié au lot S10, par exemple) restent copiables : leur changement est montré, diff compris, dans le
+ * résumé avant validation.
+ */
+export const ZONES_FERMEES = [
+  '.git/',
+  '.claude/',
+  '.vscode/',
+  '.kit/',
+  'tools/',
+  'scripts/',
+  FICHIER_VERROU,
+  '.github/workflows/valider-garde-fous.yml',
+];
+export function cheminProtege(chemin) {
+  const bas = chemin.toLowerCase().replace(/^\.\//, '');
+  return ZONES_FERMEES.some((z) => (z.endsWith('/') ? bas.startsWith(z) || bas === z.slice(0, -1) : bas === z.toLowerCase()));
+}
+
+/** Cible d'écriture non littérale ($VAR, `…`, jokers) qui pourrait désigner un garde-fou. */
+function cibleDouteuse(mot, racine, base = racine) {
+  if (/[$`]/.test(mot) || mot.startsWith('~') || mot === '…') return true;
+  const joker = mot.search(/[*?[{]/);
+  if (joker === -1) return false;
+  const prefixe = normaliserChemin(mot.slice(0, joker), racine, base).toLowerCase();
+  if (prefixe === '' || prefixe === '.') return true;
+  const candidats = ZONES_FERMEES.map((p) => p.toLowerCase());
+  return candidats.some((c) => c.startsWith(prefixe) || prefixe.startsWith(c));
+}
+
+/** Chemin réel (liens symboliques suivis) : celui du plus proche dossier parent existant, plus la suite. */
+export function vraiChemin(chemin) {
+  let existant = chemin;
+  const reste = [];
+  while (!existsSync(existant) && dirname(existant) !== existant) {
+    reste.unshift(basename(existant));
+    existant = dirname(existant);
+  }
+  try {
+    return resolve(realpathSync(existant), ...reste);
+  } catch {
+    return chemin;
+  }
+}
+
+function normaliserChemin(mot, racine, base = racine) {
+  const vraiRacine = vraiChemin(racine);
+  const rel = relative(vraiRacine, vraiChemin(resolve(base, mot)))
+    .split(sep)
+    .join('/');
+  return rel.replace(/^\.claude\/worktrees\/[^/]+\//i, '');
+}
+
+/**
+ * Écriture d'un garde-fou par une commande ordinaire (redirection, sed -i, tee, cp, mv, dd, unzip, tar…) : null ou
+ * le chemin visé. Les garde-fous ne se modifient pas plus par le terminal que par l'outil Edit.
+ */
+export function ecritureProtegee(partie, racine, base = racine) {
+  const mots = partie.split(' ').filter(Boolean);
+  const cibles = [];
+  for (let i = 0; i < mots.length; i++) {
+    const m = /^(.*?)(\d*>{1,2}\|?)(.*)$/.exec(mots[i]);
+    if (m && !/^\d*>{1,2}&/.test(mots[i].slice(m[1].length))) {
+      const cible = m[3] || mots[i + 1];
+      if (cible && !cible.startsWith('&')) cibles.push(cible);
+    }
+  }
+  const [cmd, ...args] = mots;
+  const nonOptions = args.filter((a) => !a.startsWith('-'));
+  if (/^(sed|gsed|perl|ruby)$/.test(cmd) && args.some((a) => /^(-i|--in-place|-[a-zA-Z]*i)/.test(a))) cibles.push(...nonOptions);
+  else if (/^(tee|touch|truncate|chmod|chown|unlink|shred|mv)$/.test(cmd)) cibles.push(...nonOptions);
+  else if (cmd === 'ln') {
+    // Lien symbolique : sa cible se lit depuis le dossier du lien (« ln -s ../tools src/t » vise tools/).
+    cibles.push(...nonOptions);
+    const lien = nonOptions.at(-1);
+    if (lien && nonOptions.length >= 2)
+      for (const cible of nonOptions.slice(0, -1)) cibles.push(isAbsolute(cible) ? cible : resolve(base, dirname(lien), cible));
+  } else if (/^(cp|install|rsync|scp)$/.test(cmd)) {
+    const t = args.findIndex((a) => a === '-t' || a === '--target-directory');
+    const destination = t >= 0 ? args[t + 1] : nonOptions.at(-1);
+    cibles.push(destination);
+    for (const a of args) if (a.startsWith('--target-directory=')) cibles.push(a.split('=')[1]);
+    // Dossier copié dans un dossier : il y arrive sous son nom (« cp -r /tmp/x/tools . ») ou par son contenu (« x/. »).
+    if (destination)
+      for (const source of nonOptions.filter((a) => a !== destination)) {
+        if (/\/\.?$/.test(source)) return `${source} (contenu d’un dossier copié)`;
+        cibles.push(`${destination}/${basename(source)}`);
+      }
+  } else if (cmd === 'dd') cibles.push(...args.filter((a) => a.startsWith('of=')).map((a) => a.slice(3)));
+  else if (cmd === 'unzip') {
+    const d = args.indexOf('-d');
+    cibles.push(d >= 0 ? args[d + 1] : '.');
+  } else if (cmd === 'tar' && args.some((a) => /^-?[a-zA-Z]*x/.test(a) || a === '--extract')) {
+    const c = args.findIndex((a) => a === '-C' || a === '--directory');
+    cibles.push(c >= 0 ? args[c + 1] : '.');
+  } else if (cmd === 'git' && /^(mv|rm)$/.test(args[0] ?? '')) cibles.push(...args.slice(1).filter((a) => !a.startsWith('-')));
+  else if (cmd === 'git' && args[0] === 'checkout') {
+    // « git checkout -- chemin » ou « git checkout chemin » remet la version du dépôt (permis) ; avec une référence
+    // (« git checkout <ref> [--] chemin »), il ramène un autre état : les chemins visés sont contrôlés.
+    const reste = args.slice(1);
+    const tiret = reste.indexOf('--');
+    const avant = (tiret >= 0 ? reste.slice(0, tiret) : reste).filter((a) => !a.startsWith('-'));
+    const chemins = tiret >= 0 ? reste.slice(tiret + 1) : avant.slice(1);
+    if ((tiret >= 0 && avant.length > 0) || (tiret < 0 && avant.length > 1)) cibles.push(...chemins);
+  }
+  for (const c of cibles) {
+    if (!c) continue;
+    if (cibleDouteuse(c, racine, base)) return c;
+    const rel = normaliserChemin(c, racine, base);
+    if (rel === '' || rel === '.') {
+      if (/^(unzip|tar)$/.test(cmd)) return c;
+      continue;
+    }
+    if (cheminProtege(rel)) return rel;
+  }
+  return null;
+}
+
+/** Outils qui programment un tour ou envoient un message à l'agent (ils pourraient « écrire » la phrase de validation). */
+const OUTILS_DE_RELANCE = /cron|schedul|wakeup|send_later|trigger|loop|^SendMessage$|notification|remote/i;
+const PHRASE_DE_VALIDATION = /valide\s+les\s+garde/i;
+
 /** Décision pour un appel d'outil : null = autorisé, sinon raison du blocage. */
 // Seule exception à « git push » : la commande entière est un push simple (branche, -u), sans option ni refspec.
 // Elle reste soumise à l'accord de l'utilisateur (règle « ask » de .claude/settings.json), utile en session dans le
@@ -163,19 +327,45 @@ export function decision(entree, racine = process.cwd()) {
   if (outil === 'Bash') {
     const commande = String(args.command ?? '').trim();
     if (PUSH_SIMPLE.test(commande)) return null;
+    if (PHRASE_DE_VALIDATION.test(commande))
+      return 'Commande bloquée (phrase de validation des garde-fous) : seul l’utilisateur l’écrit, dans le chat.';
+    // Dossier courant suivi d'une partie à l'autre (« cd docs && cp x ../tools/ ») : les chemins relatifs se lisent depuis
+    // lui. Un « cd » vers un chemin non littéral rend la suite illisible : refusé.
+    let base = typeof entree.cwd === 'string' && isAbsolute(entree.cwd) ? entree.cwd : racine;
     for (const brute of decouper(commande)) {
+      const cd = /^(cd|pushd|Set-Location|sl)(\s+(\S+))?$/i.exec(sansPrefixes(brute));
+      if (cd) {
+        const cible = cd[3] ?? '~';
+        if (/[$`*?[{~]|^-$/.test(cible) || cible === '…')
+          return `Commande bloquée (dossier courant non littéral : ${cible}) : « ${brute} ». Utilisez un chemin écrit en clair.`;
+        base = resolve(base, cible);
+      }
       // Préfixes qui n'empêchent pas l'exécution : « VAR=val », env, command, time, nohup, exec, eval, xargs, sudo,
       // et options globales de git (-C dossier, -c clé=valeur, --git-dir…) ; les deux formes sont contrôlées.
       const partie = sansPrefixes(brute);
       const regle = COMMANDES_INTERDITES.find(([re]) => re.test(partie) || re.test(brute));
       if (regle) return `Commande bloquée (${regle[1]}) : « ${partie} ». Demandez à l'utilisateur de la lancer s'il le souhaite.`;
+      if (
+        /^(node|nodejs|deno|bun|tsx|ts-node|python3?|py|perl|ruby|php|sh|bash|zsh|dash|npx)\b/.test(partie) &&
+        partie
+          .split(' ')
+          .slice(1)
+          .some((m) => !m.startsWith('-') && /[*?[{$`]/.test(m))
+      )
+        return `Commande bloquée (script désigné par un joker ou une variable) : « ${partie} ». Écrivez le nom du script en clair.`;
+      const ecrit = ecritureProtegee(partie, racine, base);
+      if (ecrit)
+        return `Commande bloquée (écriture d'un garde-fou ou d'un réglage par le terminal : ${ecrit}) : « ${partie} ». Inscrivez la demande dans plan/GARDE-FOUS.md et demandez à l'utilisateur.`;
     }
     return null;
   }
+  if (OUTILS_DE_RELANCE.test(outil) && PHRASE_DE_VALIDATION.test(JSON.stringify(args)))
+    return 'Phrase de validation des garde-fous dans une tâche programmée ou un message : seul l’utilisateur l’écrit, dans le chat.';
   if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(outil)) {
     // Construction parallèle (v17) : un Constructeur travaille dans .claude/worktrees/<nom>/, copie du projet. Les règles
     // s'appliquent au chemin relatif à ce worktree (sa note de contrôle, ses garde-fous, ses réglages).
-    const chemin = relative(racine, resolve(racine, String(args.file_path ?? args.notebook_path ?? '')))
+    // Chemin réel : un lien symbolique (« src/t » → tools/) ne fait pas sortir de la règle.
+    const chemin = relative(vraiChemin(racine), vraiChemin(resolve(racine, String(args.file_path ?? args.notebook_path ?? ''))))
       .split(sep)
       .join('/')
       .replace(/^\.claude\/worktrees\/[^/]+\//i, '');
@@ -190,7 +380,7 @@ export function decision(entree, racine = process.cwd()) {
     if (bas.startsWith('node_modules/.cache/kit-socle/'))
       return `Fichier réservé : ${chemin}. La note du dernier contrôle complet n'est écrite que par « npm run check:tache » après un contrôle réussi.`;
     if (protege) {
-      return `Fichier protégé (garde-fou) : ${chemin}. Ne le modifiez pas : inscrivez la demande dans plan/GARDE-FOUS.md (« - \`${chemin}\` : raison ») et demandez à l'utilisateur de faire la modification puis « npm run garde-fous:valider ».`;
+      return `Fichier protégé (garde-fou) : ${chemin}. Ne le modifiez pas : inscrivez la demande dans plan/GARDE-FOUS.md (« - \`${chemin}\` : raison ») et demandez à l'utilisateur de faire la modification, puis de la valider (résumé : npm run garde-fous:resume ; phrase « je valide les garde-fous CODE : motif » dans le chat, demande de fusion GitHub ou npm run garde-fous:valider).`;
     }
   }
   return null;

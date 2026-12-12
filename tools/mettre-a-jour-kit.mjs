@@ -757,6 +757,28 @@ function executerCommande(commande, args, racine) {
   return r.error ? 1 : (r.status ?? 1);
 }
 
+/**
+ * Faut-il un npm install ? Dépendances, dépendances de développement ou versions forcées (overrides) différentes entre
+ * deux package.json (texte ou Buffer). Leçon du terrain (v24.4) : un changement des seuls overrides (uuid, qs) passait
+ * pour « dépendances inchangées » et npm ls les montrait « invalid ».
+ */
+export function dependancesChangent(avant, apres) {
+  const trie = (o) =>
+    o && typeof o === 'object' && !Array.isArray(o)
+      ? Object.fromEntries(
+          Object.entries(o)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([k, v]) => [k, trie(v)]),
+        )
+      : (o ?? null);
+  const cle = (t) => {
+    if (t === undefined || t === null) return null;
+    const p = JSON.parse(t.toString('utf8'));
+    return JSON.stringify([trie(p.dependencies ?? {}), trie(p.devDependencies ?? {}), trie(p.overrides ?? {})]);
+  };
+  return cle(avant) !== cle(apres);
+}
+
 /** Version d'une dépendance (dependencies ou devDependencies) dans un package.json (texte ou Buffer). */
 function versionDependance(texte, nom) {
   if (!texte) return null;
@@ -857,12 +879,7 @@ export async function principal(args, racine = process.cwd(), executer = (c, a) 
     const { actions, inchanges } = classer({ base, nouveau, lireLocal, garder: o.garder, prendre: o.prendre });
     const notes = [...avant.notes, ...apres.notes];
     const pkg = actions.find((a) => a.chemin === 'package.json');
-    const trie = (o) => Object.fromEntries(Object.entries(o ?? {}).sort(([a], [b]) => a.localeCompare(b)));
-    const dependances = (t) => {
-      const p = JSON.parse(t.toString('utf8'));
-      return JSON.stringify([trie(p.dependencies), trie(p.devDependencies)]);
-    };
-    const npmInstall = Boolean(pkg?.contenu && dependances(pkg.contenu) !== dependances(lireLocal('package.json')));
+    const npmInstall = Boolean(pkg?.contenu && dependancesChangent(lireLocal('package.json'), pkg.contenu));
     const playwrightAvant = versionDependance(lireLocal('package.json'), '@playwright/test');
     const playwrightApres = pkg?.contenu ? versionDependance(pkg.contenu, '@playwright/test') : playwrightAvant;
     const migrations = actions
@@ -913,7 +930,7 @@ export async function principal(args, racine = process.cwd(), executer = (c, a) 
         conflits ? 'Conflits à arbitrer d’abord : installations reportées (relancez npm install ensuite).' : '',
         'Reste à faire par vous :',
         conflits ? '0. Arbitrer les fichiers listés (voir .kit/conflits/), puis supprimer .kit/conflits/.' : '',
-        `1. Garde-fous changés : ${demandes} demande(s) inscrite(s) dans plan/GARDE-FOUS.md ; validation par un humain : npm run garde-fous:valider "Mise à jour du kit ${de} → ${vers}"`,
+        `1. Garde-fous changés : ${demandes} demande(s) inscrite(s) dans plan/GARDE-FOUS.md ; résumé : npm run garde-fous:resume ; validation par l'utilisateur : phrase « je valide les garde-fous CODE : Mise à jour du kit ${de} → ${vers} » dans le chat (Claude Code, claude.ai), ou demande de fusion GitHub (npm run garde-fous:github), ou npm run garde-fous:valider au terminal`,
         '2. npm run check:lot, corrections jusqu’au vert, puis commit ; en cas d’échec : corriger, ou revenir en arrière (git restore . && git clean -fd).',
       ]
         .filter(Boolean)

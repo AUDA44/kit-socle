@@ -30,7 +30,7 @@ Règle de construction qui rend tout cela fiable : **ne pas retoucher les fichie
 | 5 | Humain | Arbitre chaque conflit : **A** garder la version de l'application · **B** prendre celle du kit · **C** fusion à la main ; puis donne son accord |
 | 6 | Agent | `npm run kit:mettre-a-jour -- --appliquer` (avec `--garder <chemin>` / `--prendre <chemin>` selon les arbitrages) ; l'outil enchaîne seul `npm install` (dépendances changées) et `npx playwright install chromium` (Playwright changé), et liste les nouvelles migrations V3, appliquées seulement avec `--migrer` (`--sans-installer` pour ne rien installer) |
 | 7 | Agent | Les garde-fous changés par la mise à jour sont inscrits par l'outil dans `plan/GARDE-FOUS.md` (demandes en attente) : `npm run check:lot`, corrections jusqu'au vert (sans assouplir un contrôle), commit `Kit vX → vY` et envoi (accord de l'utilisateur) |
-| 8 | Humain | Relit les demandes et valide les garde-fous : `npm run garde-fous:valider "Mise à jour du kit vX → vY"` (terminal, ou Codespace GitHub depuis claude.ai)
+| 8 | Humain | Relit le résumé des demandes (`npm run garde-fous:resume`, montré par l'agent) et valide les garde-fous, au choix (v24.4) : en écrivant dans le chat « je valide les garde-fous CODE : Mise à jour du kit vX → vY » (Claude Code, claude.ai : la phrase est captée par un hook avant l'agent, qui lance ensuite `npm run garde-fous:confirmer`) ; en fusionnant la demande de fusion ouverte par le workflow « Valider les garde-fous » (`npm run garde-fous:github`, téléphone compris) ; ou au terminal : `npm run garde-fous:valider "…"`
 
 Retour arrière à tout moment avant le commit : `git restore . && git clean -fd` (le dépôt était propre au départ).
 

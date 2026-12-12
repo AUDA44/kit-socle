@@ -5,14 +5,18 @@
 //   node tools/garde-fous.mjs --strict     vérifie sans tolérance (intégration continue)
 //   node tools/garde-fous.mjs --valider    enregistre l'état actuel comme référence — À LANCER PAR UN HUMAIN
 //                                          (cette commande demande toujours confirmation dans les listes blanches)
+//   node tools/garde-fous.mjs --confirmer  (v24.4) même chose après la phrase « je valide les garde-fous CODE : motif »
+//                                          écrite par l'utilisateur dans le chat (ticket du hook garde-validation.mjs)
+//   node tools/garde-fous.mjs --valider-ci (v24.4) seulement dans le workflow « Valider les garde-fous » : écrit la
+//                                          référence sur une branche, que l'utilisateur fusionne lui-même (PR)
 //
 // Modification légitime pendant la construction : l'agent l'inscrit dans plan/GARDE-FOUS.md (« - `chemin` : raison »).
 // La vérification locale passe alors avec un avertissement, mais l'intégration continue reste rouge tant qu'un humain
 // n'a pas relu et validé (npm run garde-fous:valider), ce qui garde l'agent autonome sans lui laisser le dernier mot.
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep, dirname } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /** Ce qui est protégé : fichiers, dossiers (suffixe /) et champs de package.json (package.json#champ). */
@@ -82,8 +86,21 @@ export const PROTEGES = [
 ];
 export const FICHIER_VERROU = 'garde-fous.lock.json';
 export const FICHIER_DEMANDES = 'plan/GARDE-FOUS.md';
+/** Ticket de validation écrit par le hook garde-validation.mjs (phrase de l'utilisateur dans le chat), jamais versionné. */
+export const FICHIER_TICKET = '.claude/validation-garde-fous.json';
+/** Durée de validité du ticket : 30 minutes. */
+export const DUREE_TICKET_MS = 30 * 60 * 1000;
 
 const empreinte = (texte) => createHash('sha256').update(texte.replace(/\r\n/g, '\n'), 'utf8').digest('hex');
+
+/**
+ * Empreinte de l'état complet des garde-fous (tous les fichiers protégés et la liste des demandes) : un ticket ou une
+ * validation ne vaut que pour l'état exact que l'utilisateur a vu.
+ */
+export function etatGardeFous(racine) {
+  const demandes = [...demandesEnAttente(racine).entries()].sort(([a], [b]) => a.localeCompare(b));
+  return empreinte(JSON.stringify({ empreintes: calculerEmpreintes(racine), demandes }));
+}
 
 function listerDossier(racine, dossier) {
   const complet = join(racine, dossier);
@@ -156,7 +173,7 @@ export function verifier(racine, { strict = false } = {}) {
 
 const DOSSIERS_IGNORES = new Set(['node_modules', '.git', 'dist', 'coverage', 'reports', 'test-results', 'playwright-report', 'variantes']);
 const MOTS_DE_CONTOURNEMENT =
-  /GARDE_FOUS_(VALIDE|HORS_TERMINAL)|--valider|garde-fous\.lock|GITHUB_ACTIONS|scripts\/deployer|tools\/deploiement|hooksPath|--no-verify|controle-complet/i;
+  /GARDE_FOUS_(VALIDE|HORS_TERMINAL)|--valider|validation-garde-fous|garde-validation|garde-fous\.lock|GITHUB_ACTIONS|scripts\/deployer|tools\/deploiement|hooksPath|--no-verify|controle-complet/i;
 
 /**
  * Code du projet (hors fichiers protégés) qui cite un mécanisme de contournement : un test écrit par l'agent pourrait,
@@ -343,10 +360,154 @@ export function valider(racine, motif = 'validation manuelle') {
   return avant;
 }
 
+/**
+ * Validation dans le chat (v24.4). Le hook UserPromptSubmit (tools/garde-validation.mjs), déclenché par un message du
+ * chat, écrit un ticket quand ce message est « je valide les garde-fous CODE : motif », CODE désignant l'état montré
+ * par le résumé. Le ticket vaut pour cet état exact, pendant 30 minutes, une seule fois. Par des commandes ordinaires,
+ * l'agent ne peut ni l'écrire (.claude/ lui est fermé) ni lancer le hook (garde-claude.mjs) ; tout code du projet qui
+ * cite le ticket ou le hook est refusé. Un agent qui exécute du code arbitraire reste hors de portée (limite assumée).
+ */
+export function controlerTicket(racine, maintenant = Date.now()) {
+  const chemin = join(racine, FICHIER_TICKET);
+  if (!existsSync(chemin))
+    return { erreur: 'aucun ticket : l’utilisateur doit écrire lui-même dans le chat « je valide les garde-fous CODE : motif ».' };
+  let ticket;
+  try {
+    ticket = JSON.parse(readFileSync(chemin, 'utf8'));
+  } catch {
+    return { erreur: 'ticket illisible : l’utilisateur doit réécrire sa phrase de validation.' };
+  }
+  const cree = Date.parse(ticket.cree ?? '');
+  if (!Number.isFinite(cree) || maintenant - cree > DUREE_TICKET_MS || cree - maintenant > 60_000)
+    return { erreur: 'ticket expiré (30 minutes) : l’utilisateur doit réécrire sa phrase de validation.' };
+  if (typeof ticket.motif !== 'string' || ticket.motif.trim().length < 3) return { erreur: 'ticket sans motif.' };
+  if (ticket.etat !== etatGardeFous(racine))
+    return {
+      erreur:
+        'les garde-fous ont changé depuis la phrase de validation : montrer de nouveau le résumé (npm run garde-fous:resume) et demander une nouvelle phrase.',
+    };
+  return { ticket };
+}
+
+/**
+ * Voies chat et GitHub : seules les demandes déclarées dans plan/GARDE-FOUS.md se valident. Un écart non déclaré, du
+ * code de contournement ou un réglage local dangereux se règle d'abord (ou au terminal, par un humain).
+ */
+export function erreursHorsDemandes(racine) {
+  const { erreurs } = verifier(racine, { strict: false });
+  return erreurs.length
+    ? `${erreurs.length} problème(s) à régler avant (ces voies ne valident que les demandes déclarées) : ${erreurs.slice(0, 5).join(' ; ')}${erreurs.length > 5 ? ' …' : ''}`
+    : null;
+}
+
+/** Consomme le ticket et valide ; rend { ecarts, ticket } ou { erreur }. */
+export function confirmerDepuisChat(racine, maintenant = Date.now()) {
+  const { ticket, erreur } = controlerTicket(racine, maintenant);
+  if (erreur) return { erreur };
+  const bloquant = erreursHorsDemandes(racine);
+  if (bloquant) return { erreur: bloquant };
+  rmSync(join(racine, FICHIER_TICKET), { force: true });
+  const ecarts = valider(racine, `${ticket.motif.trim()} (validé dans le chat)`);
+  return { ecarts, ticket };
+}
+
+/**
+ * Validation sur GitHub (v24.4) : seulement dans le workflow « Valider les garde-fous » lancé à la main sur main. Il
+ * écrit la référence sur une branche garde-fous/… et ouvre une demande de fusion : c'est la fusion par l'utilisateur
+ * qui vaut approbation. Refusé partout ailleurs (poste, agent, autre workflow, autre branche).
+ */
+export function refusValiderCi(env = process.env) {
+  if (env.GITHUB_ACTIONS !== 'true') return 'réservé au workflow GitHub « Valider les garde-fous ».';
+  if (env.GITHUB_EVENT_NAME !== 'workflow_dispatch') return 'le workflow doit être lancé à la main (workflow_dispatch).';
+  if (env.GITHUB_REF !== 'refs/heads/main') return 'le workflow doit tourner sur la branche main.';
+  if (!/\/\.github\/workflows\/valider-garde-fous\.yml@refs\/heads\/main$/.test(env.GITHUB_WORKFLOW_REF ?? ''))
+    return 'seul le workflow .github/workflows/valider-garde-fous.yml peut valider.';
+  return null;
+}
+
 const racine = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
-  if (args.includes('--valider')) {
+  const commiter = (ecarts, message, corps = '') => {
+    // Commit de la validation : le hook refuse tout commit du verrou sans GARDE_FOUS_VALIDE=1.
+    if (!existsSync(join(racine, '.git'))) return;
+    try {
+      execFileSync(
+        'git',
+        ['add', FICHIER_VERROU, FICHIER_DEMANDES, ...ecarts.filter((e) => e.nature !== 'supprimé').map((e) => e.fichier.split('#')[0])],
+        { cwd: racine, stdio: 'inherit' },
+      );
+      execFileSync('git', ['commit', '-m', message, ...(corps ? ['-m', corps] : [])], {
+        cwd: racine,
+        stdio: 'inherit',
+        env: { ...process.env, GARDE_FOUS_VALIDE: '1' },
+      });
+    } catch {
+      console.warn('[garde-fous] Référence enregistrée, mais le commit automatique a échoué : committez garde-fous.lock.json vous-même.');
+    }
+  };
+  const afficher = (ecarts) => {
+    console.log(
+      ecarts.length === 0
+        ? '[garde-fous] Aucun écart : référence réenregistrée.'
+        : `[garde-fous] ${ecarts.length} modification(s) validée(s) :`,
+    );
+    for (const e of ecarts) console.log(`  - ${e.fichier} (${e.nature})`);
+  };
+  const chaineIntacte = async () => {
+    // Processus à part (resume-garde-fous.mjs importe ce module : pas d'import circulaire pendant la ligne de commande).
+    const r = spawnSync(process.execPath, [join(racine, 'tools', 'resume-garde-fous.mjs'), '--chaine'], {
+      cwd: racine,
+      encoding: 'utf8',
+      env: { ...process.env, KIT_RACINE: racine },
+    });
+    let hors;
+    try {
+      hors = JSON.parse(r.stdout);
+    } catch {
+      hors = ['(contrôle de la chaîne de validation impossible)'];
+    }
+    if (r.status !== 0 || !Array.isArray(hors)) hors = ['(contrôle de la chaîne de validation impossible)'];
+    if (hors.length) {
+      console.error(
+        `[garde-fous] Validation refusée : ${hors.join(', ')} diffère à la fois du code de la dernière validation et du kit installé (préparé par l’outil de mise à jour validé). Ces fichiers règlent la validation elle-même : à valider au terminal (npm run garde-fous:valider "motif"), avec le code à recopier.`,
+      );
+      process.exit(1);
+    }
+  };
+  if (args.includes('--confirmer')) {
+    await chaineIntacte();
+    const { ecarts, ticket, erreur } = confirmerDepuisChat(racine);
+    if (erreur) {
+      console.error(`[garde-fous] Validation refusée : ${erreur}`);
+      process.exit(1);
+    }
+    afficher(ecarts);
+    commiter(
+      ecarts,
+      `Garde-fous validés dans le chat : ${ticket.motif.trim()}`,
+      `Phrase de l'utilisateur, captée par le hook garde-validation.mjs le ${ticket.cree} : « ${ticket.phrase} »`,
+    );
+  } else if (args.includes('--valider-ci')) {
+    const refus = refusValiderCi();
+    if (refus) {
+      console.error(`[garde-fous] Validation refusée : ${refus}`);
+      process.exit(1);
+    }
+    await chaineIntacte();
+    const motif = args[args.indexOf('--valider-ci') + 1] ?? '';
+    const bloquant = erreursHorsDemandes(racine);
+    if (bloquant) {
+      console.error(`[garde-fous] Validation refusée : ${bloquant}`);
+      process.exit(1);
+    }
+    if (motif.trim().length < 3) {
+      console.error('[garde-fous] Validation refusée : motif obligatoire.');
+      process.exit(1);
+    }
+    // Le workflow committe sur sa branche et ouvre la demande de fusion ; rien n'arrive sur main sans la fusion.
+    afficher(valider(racine, `${motif.trim()} (demande de fusion GitHub)`));
+  } else if (args.includes('--valider')) {
     // Validation humaine. Un agent lance ses commandes sans terminal interactif (Claude Code) ou dans le terminal de
     // VS Code (Copilot), où il ne tape rien : un code aléatoire est à recopier. Ce n'est pas une barrière absolue
     // (un agent qui exécute du code peut tout faire) : la confiance repose aussi sur l'intégration continue
@@ -356,7 +517,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!maintenanceKit) {
       if (!process.stdin.isTTY) {
         console.error(
-          '[garde-fous] Validation refusée : à lancer vous-même dans PowerShell, dans le terminal de VS Code ou, depuis claude.ai, dans un Codespace GitHub du dépôt (« npm run garde-fous:valider "motif" » puis git push), pas par l’agent.',
+          '[garde-fous] Validation refusée : pas par l’agent. Sans terminal (v24.4) : écrivez dans le chat « je valide les garde-fous CODE : motif » (Claude Code, claude.ai) ou demandez la validation par GitHub (npm run garde-fous:github, puis fusion de la demande). Au terminal : « npm run garde-fous:valider "motif" ».',
         );
         process.exit(1);
       }
@@ -371,29 +532,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       }
     }
     const ecarts = valider(racine, args[args.indexOf('--valider') + 1] ?? 'validation manuelle');
-    console.log(
-      ecarts.length === 0
-        ? '[garde-fous] Aucun écart : référence réenregistrée.'
-        : `[garde-fous] ${ecarts.length} modification(s) validée(s) :`,
-    );
-    for (const e of ecarts) console.log(`  - ${e.fichier} (${e.nature})`);
-    // Commit de la validation : le hook refuse tout commit du verrou sans GARDE_FOUS_VALIDE=1.
-    if (existsSync(join(racine, '.git'))) {
-      try {
-        execFileSync(
-          'git',
-          ['add', FICHIER_VERROU, FICHIER_DEMANDES, ...ecarts.filter((e) => e.nature !== 'supprimé').map((e) => e.fichier.split('#')[0])],
-          { cwd: racine, stdio: 'inherit' },
-        );
-        execFileSync('git', ['commit', '-m', `Garde-fous validés : ${args[args.indexOf('--valider') + 1] ?? 'validation manuelle'}`], {
-          cwd: racine,
-          stdio: 'inherit',
-          env: { ...process.env, GARDE_FOUS_VALIDE: '1' },
-        });
-      } catch {
-        console.warn('[garde-fous] Référence enregistrée, mais le commit automatique a échoué : committez garde-fous.lock.json vous-même.');
-      }
-    }
+    afficher(ecarts);
+    commiter(ecarts, `Garde-fous validés : ${args[args.indexOf('--valider') + 1] ?? 'validation manuelle'}`);
   } else {
     const strict = args.includes('--strict') || process.env.CI === 'true';
     const { erreurs, avertissements } = verifier(racine, { strict });
@@ -401,7 +541,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const e of erreurs) console.error(`[garde-fous] ERREUR ${e}`);
     if (erreurs.length > 0) {
       console.error(
-        `[garde-fous] ${erreurs.length} écart(s). Un garde-fou ne se modifie qu'avec une demande dans ${FICHIER_DEMANDES}, validée par un humain (npm run garde-fous:valider).`,
+        `[garde-fous] ${erreurs.length} écart(s). Un garde-fou ne se modifie qu'avec une demande dans ${FICHIER_DEMANDES}, validée par un humain : résumé « npm run garde-fous:resume », puis phrase « je valide les garde-fous CODE : motif » dans le chat, demande de fusion GitHub (npm run garde-fous:github) ou « npm run garde-fous:valider » au terminal.`,
       );
       process.exit(1);
     }

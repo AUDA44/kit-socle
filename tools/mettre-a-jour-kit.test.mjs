@@ -14,6 +14,7 @@ import {
   estSuivi,
   fusionnerJson,
   lireZip,
+  dependancesChangent,
   finaliser,
   principal,
   REGISTRE,
@@ -84,6 +85,27 @@ const git = (racine, ...args) => execFileSync('git', args, { cwd: racine, encodi
 afterEach(() => {
   for (const d of dossiers.splice(0)) rmSync(d, { recursive: true, force: true });
   vi.restoreAllMocks();
+});
+
+describe('npm install après mise à jour (v24.4)', () => {
+  const pkg = (o) => JSON.stringify({ name: 'appli', scripts: { a: 'x' }, ...o });
+  it('versions forcées (overrides) changées : npm install, même si les dépendances sont identiques', () => {
+    const avant = pkg({ dependencies: { exceljs: '4.4.0' }, overrides: { uuid: '8.3.2' } });
+    expect(dependancesChangent(avant, pkg({ dependencies: { exceljs: '4.4.0' }, overrides: { uuid: '11.1.1' } }))).toBe(true);
+    expect(dependancesChangent(avant, pkg({ dependencies: { exceljs: '4.4.0' }, overrides: { uuid: '8.3.2', qs: '6.16.1' } }))).toBe(true);
+    expect(dependancesChangent(avant, pkg({ dependencies: { exceljs: '4.4.0' } }))).toBe(true);
+  });
+  it('rien de changé hors scripts et ordre des clés : pas de npm install', () => {
+    const avant = pkg({ dependencies: { b: '1', a: '2' }, overrides: { y: '1', x: { z: '2' } } });
+    const apres = JSON.stringify({
+      name: 'appli',
+      scripts: { a: 'autre' },
+      dependencies: { a: '2', b: '1' },
+      overrides: { x: { z: '2' }, y: '1' },
+    });
+    expect(dependancesChangent(avant, Buffer.from(apres))).toBe(false);
+    expect(dependancesChangent(undefined, apres)).toBe(true);
+  });
 });
 
 describe('zip et versions', () => {

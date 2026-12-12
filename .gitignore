@@ -22,6 +22,8 @@ reports/
 
 # Réglages personnels de Claude Code
 .claude/settings.local.json
+# Ticket de validation des garde-fous (phrase de l'utilisateur dans le chat, v24.4) : jamais versionné
+.claude/validation-garde-fous.json
 # Rapport qualité intégré à la construction (tools/rapport-qualite.mjs --integrer), jamais versionné
 src/modules/*/data/rapport.genere.json
 

@@ -65,7 +65,9 @@
       "Bash(git commit --no-v:*)",
       "Bash(git config:*)",
       "Bash(npm pkg:*)",
-      "Bash(npm config:*)"
+      "Bash(npm config:*)",
+      "Bash(node tools/garde-validation.mjs:*)",
+      "Bash(node ./tools/garde-validation.mjs:*)"
     ],
     "ask": [
       "Bash(npm run deployer)",
@@ -78,7 +80,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|.*[Cc]ron.*|.*[Ss]chedul.*|.*[Ww]akeup.*|.*send_later.*|.*[Tt]rigger.*|SendMessage|.*[Nn]otification.*",
         "hooks": [
           {
             "type": "command",
@@ -95,6 +97,17 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR\"/tools/verifier-types.mjs",
             "timeout": 40
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/tools/garde-validation.mjs",
+            "timeout": 30
           }
         ]
       }

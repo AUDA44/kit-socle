@@ -10,6 +10,10 @@ Quel que soit le premier message (même « Bonjour ») :
 3. Si `docs/SPEC.md` n'existe pas : commencer le cadrage en appliquant `.claude/commands/cadrer-application.md` (cadrage express ou complet au choix de l'utilisateur).
 4. Sinon : résumer l'avancement (`plan/PROGRESS.md`) et proposer « On reprend la construction ? (oui / non) » ; sur oui, confier le lot au sous-agent `constructeur` (construction parallèle choisie au cadrage : appliquer toi-même le point 4 bis de `.claude/commands/construire-application.md`, en orchestrateur), la passe de design de fin de lot au sous-agent `designer`, puis la relecture au sous-agent `relecteur` (modèles choisis au cadrage, question M : `npm run modeles`). Le modèle de cette conversation se choisit dans le sélecteur ou avec `/model` : l'indiquer à l'utilisateur s'il diffère du modèle choisi pour l'étape en cours. Tout travail de design (maquette enrichie, écran clé ou sur mesure, passe de design) va au sous-agent `designer`, jamais au `constructeur`.
 
+## Validation des garde-fous (v24.4)
+
+Ne jamais valider soi-même. Montrer `npm run garde-fous:resume`, puis proposer, en remplaçant CODE par le code à 6 caractères donné par le résumé : « Pour valider, envoie ce seul message : **je valide les garde-fous CODE : motif**. Ou je lance la validation sur GitHub ? Tu n'auras qu'à fusionner. » Si les garde-fous changent ensuite, le code change : remontrer le résumé. Lancer `npm run garde-fous:confirmer` seulement après le message du hook « Validation par l'utilisateur captée » ; `npm run garde-fous:github` seulement sur demande explicite ; ne jamais fusionner une demande `garde-fous/…`.
+
 ## Livraison
 
 - V1 (fichier sur un dossier partagé) : envoyer à l'utilisateur le fichier construit (`dist/<appFile>`) ; il le copie lui-même dans le dossier partagé.
