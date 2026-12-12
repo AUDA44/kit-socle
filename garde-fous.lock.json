@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "valideLe": "2026-12-12T02:04:40.329Z",
-  "motif": "v24.2 : corrections de la relecture (mesure mobile, KpiCard, en-tête, outils)",
+  "valideLe": "2026-12-12T06:23:02.574Z",
+  "motif": "v24.3 : uuid et qs forcés sur leur version corrigée (alertes Dependabot)",
   "empreintes": {
     ".claude/agents/constructeur-parallele.md": "c14efb1cc705c56d1d3fa05e8c9b50290c0008d9d523e01bb16fc86e2e119db7",
     ".claude/agents/constructeur.md": "82a694f0f3ed7a928b7c0ee9229f18018b753643ac8e77a1d759c8eb39eee0d3",
@@ -77,6 +77,7 @@
     "docs/socle/MISE-A-JOUR-v22.md": "69069155332c5fbe24534c6cb5a2c7fe6e6339d7949d84f073a47a011040c415",
     "docs/socle/MISE-A-JOUR-v23.md": "1011c165acc81a3b19a1fb504aca31248257e378a890b0dc2b31f6d242b83443",
     "docs/socle/MISE-A-JOUR-v24.2.md": "2b4c3c54490f75dce22d962deb065a4ed0192777d1fffc74c5a6a3e8416b0605",
+    "docs/socle/MISE-A-JOUR-v24.3.md": "31504f969bf8e8c06afed26b4efbeca76694edb0b591dbae0905771b2758c345",
     "docs/socle/MISE-A-JOUR-v24.md": "1b3af728dc150d21162ecd9ce83b3801921a5712e43bfc1199ba01a6ed518db0",
     "docs/socle/PROFILS.md": "ee6277b58f4afc4ee27af27853dc806c7e1034e9b44f2c5594ec491cfaa4b708",
     "docs/socle/RELECTURE.md": "ab2a403f6ed74921625d5007ba73983a4eb40972a90abf7a5c66ee8e50c34fd1",
@@ -120,7 +121,7 @@
     "package.json#csp": "6a5cf23db406d6b1106ef7ae78a94c3838b5d364884fd1623658c0dcdb48d6b9",
     "package.json#dependencies": "e77315cc071d7856351cac3d8f3370a954be919b9f941de9239208619d9fa700",
     "package.json#devDependencies": "cd0ede152eefb684c2a2c84c6388f6a07b299187260bc2b869b1d6cb19a11a56",
-    "package.json#overrides": "5f811a3f9d601185209d16568e29cf2b2fa987f0d8f2a7353cbbbc01486682bf",
+    "package.json#overrides": "ae0c03d379a401d27393ca5eea89f5eb7ab227c62d84c0dccf3136edca602bbd",
     "package.json#profil": "cb2842d6687d19c69a6c0d4eb6a0f1af02951cef170de56ab331046ea5baac08",
     "package.json#scripts": "3e571a29f45298097e206ff7743156dc913eb769697512f2e621ceaa254a007c",
     "package.json#sobriete": "8653097fbf3b5eafffe92ea58912f41ac181608a1dfcef0292d257c59827425a",
