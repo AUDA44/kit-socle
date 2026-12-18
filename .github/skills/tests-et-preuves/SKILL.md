@@ -77,6 +77,16 @@ Une erreur qu'on ne voit pas est pire qu'une erreur qui plante : l'utilisateur c
 
 Preuve attendue pour chaque correction : un test qui simule l'échec (dépôt qui rejette, fichier illisible) et vérifie que l'utilisateur le voit.
 
+## 7. Échec de la CI : comprendre avant de renvoyer (minutes comptées, v24.5)
+
+Un passage complet de la CI coûte environ 30 minutes du forfait GitHub de l'utilisateur, et un échec dans `check:lot` en coûte près de 20. Renvoyer « pour voir » ne corrige rien et vide le forfait.
+
+1. Lire la cause : `gh run view <id> --log-failed` (l'étape en échec et ses dernières lignes), ou l'artefact « qualite » (`gh run download <id> -n qualite -D /tmp/qualite`).
+2. Corriger, puis reproduire en local la partie qui échouait (`npm run check:tache`, le test e2e visé, `npm run garde-fous`).
+3. Captures Linux en écart : ne jamais les produire dans la session. Reprendre celles de l'artefact de ce même passage, les committer avec la raison dans `docs/DECISIONS.md`, en une fois pour tous les écrans concernés.
+4. Garde-fous stricts en échec (demandes en attente) : inutile de renvoyer tant que l'utilisateur n'a pas validé. Proposer la validation (résumé, phrase dans le chat ou GitHub), puis envoyer une seule fois.
+5. Un seul nouvel envoi par correction. Deux échecs de suite sur la même cause : passer à l'agent `expert` (skill `diagnostic`) au lieu d'essayer encore.
+
 ## Compte rendu
 
 Dans `plan/JOURNAL.md`, pour la tâche : tests ajoutés (fichier, ce qu'ils prouvent), cas limites couverts, et le résultat de la mutation si elle a été lancée.

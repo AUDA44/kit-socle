@@ -1,13 +1,14 @@
-# Mises à jour hebdomadaires (lundi) des dépendances npm et des actions GitHub, regroupées pour limiter le bruit.
+# Mises à jour mensuelles des dépendances npm et des actions GitHub, regroupées (v24.5) : chaque demande de fusion coûte
+# un contrôle complet (environ 30 minutes du forfait GitHub). Au plus 2 demandes npm par mois (mineures, majeures) et
+# 1 pour les actions. Les alertes de sécurité restent signalées par GitHub dès leur publication.
 # Toute montée de version modifie package.json / le verrou : elle passe par la validation humaine des garde-fous.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 2
     labels:
       - dépendances
     groups:
@@ -15,12 +16,14 @@ updates:
         update-types:
           - minor
           - patch
+      dependances-majeures:
+        update-types:
+          - major
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 1
     labels:
       - dépendances
     groups:

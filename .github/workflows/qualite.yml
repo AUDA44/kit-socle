@@ -4,6 +4,9 @@
 # Captures : les références Linux (tests/e2e/__captures__/**-linux.png) se créent ICI, jamais sur un poste ni dans une
 # session cloud (un autre Chrome change les pixels). Tant qu'elles ne sont pas committées, chaque passage les crée sans
 # comparer ; les télécharger depuis l'artefact « qualite » puis les committer.
+# v24.5 : une demande de fusion « garde-fous/… » (workflow « Valider les garde-fous ») ne change que la référence des
+# garde-fous : seul « garde-fous --strict » y tourne (1 min au lieu de 30) ; le code entier est contrôlé à l'envoi qui
+# suit la fusion.
 name: Qualité
 on:
   push:
@@ -21,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      SEULEMENT_GARDE_FOUS: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'garde-fous/') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -31,9 +36,11 @@ jobs:
       # Garde-fous sans tolérance : toute modification d'un contrôle doit avoir été validée par un humain.
       - run: node tools/garde-fous.mjs --strict
       - run: npx playwright install --with-deps chromium
+        if: env.SEULEMENT_GARDE_FOUS != 'true'
       - run: npm run check:lot
+        if: env.SEULEMENT_GARDE_FOUS != 'true'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
+        if: always() && env.SEULEMENT_GARDE_FOUS != 'true'
         with:
           name: qualite
           path: |

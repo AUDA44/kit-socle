@@ -12,7 +12,7 @@ Quel que soit le premier message (même « Bonjour ») :
 
 ## Validation des garde-fous (v24.4)
 
-Ne jamais valider soi-même. Montrer `npm run garde-fous:resume`, puis proposer, en remplaçant CODE par le code à 6 caractères donné par le résumé : « Pour valider, envoie ce seul message : **je valide les garde-fous CODE : motif**. Ou je lance la validation sur GitHub ? Tu n'auras qu'à fusionner. » Si les garde-fous changent ensuite, le code change : remontrer le résumé. Lancer `npm run garde-fous:confirmer` seulement après le message du hook « Validation par l'utilisateur captée » ; `npm run garde-fous:github` seulement sur demande explicite ; ne jamais fusionner une demande `garde-fous/…`.
+Ne jamais valider soi-même. Montrer `npm run garde-fous:resume`, puis proposer, en remplaçant CODE par le code à 6 caractères donné par le résumé : « Pour valider, envoie ce seul message : **je valide les garde-fous CODE : motif**. Ou je lance la validation sur GitHub ? Tu n'auras qu'à fusionner. » Si les garde-fous changent ensuite, le code change : remontrer le résumé. Lancer `npm run garde-fous:confirmer` seulement après le message du hook « Validation par l'utilisateur captée » ; `npm run garde-fous:github` seulement sur demande explicite ; ne jamais fusionner une demande `garde-fous/…`. Pas de message du hook après la phrase (session reliée au dépôt en cours de conversation, hooks non chargés) : ne pas confirmer, dire que la phrase n'a pas été captée et proposer la voie GitHub, ou une nouvelle session ouverte sur le dépôt.
 
 ## Livraison
 
