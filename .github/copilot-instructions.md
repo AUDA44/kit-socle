@@ -6,7 +6,8 @@ Ce dépôt sert à construire une **application métier** sur un **socle** impos
 
 | Phase | Déclencheur | Ce que tu fais |
 |---|---|---|
-| **1. Cadrage** | `PROMPT-DEMARRAGE.txt`, `/cadrer-application`, ou toute demande de construction alors que `docs/SPEC.md` n'existe pas | Choix **express** (3 questions puis maquette) ou **complet** (3 tours maximum), en **attendant les réponses** ; choix de la variante (`docs/socle/VARIANTES.md`) ; `node tools/appliquer-variante.mjs <v>` ; génération des documents et des tâches depuis `docs/templates/`. Aucune règle métier codée. |
+| **0. Installation** | `PROMPT-DEMARRAGE.txt` collé dans un dépôt où le zip du kit vient d'être déposé | Dézipper à la racine, puis `node tools/demarrer.mjs --agent --envoyer` (premier commit et envoi) ; identité git demandée dans le chat ; jamais de `--no-verify`. |
+| **1. Cadrage** | `/cadrer-application`, le prompt « cadrer-application » de `PROMPTS.md`, ou toute demande de construction alors que `docs/SPEC.md` n'existe pas | Choix **express** (3 questions puis maquette) ou **complet** (3 tours maximum), en **attendant les réponses** ; choix de la variante (`docs/socle/VARIANTES.md`) ; `node tools/appliquer-variante.mjs <v>` ; génération des documents et des tâches depuis `docs/templates/`. Aucune règle métier codée. |
 | **1 bis. Maquette** (express seulement) | Après les 3 questions express | Modules générés par `npm run nouveau-module -- … --maquette … --vues …` (chaque vue nommée par l'utilisateur), exemples réalistes et liens, couleurs citées par `npm run theme-couleurs`, données de démonstration, `MAQUETTE = true` (bandeau), contrôle « tout ce qui est nommé figure ou est expliqué », `check:tache` vert ; attente des retours de l'utilisateur ; les tâches Fxx partent ensuite de ces modules. |
 | **2. Construction** | « oui » à la fin du cadrage, ou `/construire-application` | Tâches de `plan/PROGRESS.md` dans l'ordre, selon le mode choisi (autonome ou pause par lot). |
 

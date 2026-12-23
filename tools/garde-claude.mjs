@@ -83,6 +83,10 @@ export const COMMANDES_INTERDITES = [
   ],
   [/^claude\b/, 'lancement d’une autre session de l’agent réservé à un humain'],
   [
+    /demarrer(\.mjs)?\b.*--envoyer/,
+    'envoi sur GitHub caché dans l’installation : faire « git push », qui demande l’accord de l’utilisateur',
+  ],
+  [
     // Récupération d'une demande de fusion ou d'un commit précis pour le ramener sur une branche, restaurations par git.
     /^gh pr checkout\b|^git (checkout|switch)\b.*(\s--detach\b|\s[0-9a-f]{7,40}(\s|$))|^git stash (pop|apply)\b/i,
     'récupération d’une demande de fusion, d’un commit précis ou d’une remise de côté réservée à un humain',

@@ -16,7 +16,13 @@ Ce qui change d'une application à l'autre (hébergement, objectif, fonctionnali
 
 📖 **Fonctionnement détaillé : [`docs/GUIDE.md`](docs/GUIDE.md)** (parcours, questions, variantes, construction, reprise, FAQ).
 
-## Démarrer en 3 gestes
+## Démarrer sans terminal (application GitHub Copilot, v24.6)
+
+1. Glissez le zip du kit dans le dossier du projet (ou créez le dépôt avec « Use this template » sur le dépôt modèle du kit).
+2. Ouvrez une session GitHub Copilot sur ce dossier (worktree désactivé) et collez le texte de **`PROMPT-DEMARRAGE.txt`** : l'agent dézippe, installe, contrôle, fait le premier commit et l'envoie.
+3. Nouvelle session, agent **Cadreur**, écrivez « Bonjour ».
+
+## Démarrer en 3 gestes (poste avec terminal)
 
 1. Dézippez le kit dans un dossier vide ; déposez vos exemples (Excel, blueprints, captures) dans `docs/references/` ; remplissez si possible **`CADRAGE.md`** (cadrage en un seul échange).
 2. Double-cliquez sur **`demarrer.cmd`** : il vérifie les 4 prérequis (Node, Git, VS Code, Copilot) et propose d'installer ce qui manque, installe tout, contrôle le socle, fait le premier commit et ouvre VS Code.

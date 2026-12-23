@@ -5,10 +5,15 @@
 // Vérifie d'abord les 4 prérequis (Node 20+, Git, VS Code 1.106+, extension Copilot) ; lancé à la main (double-clic),
 // propose d'installer ce qui manque (winget sous Windows, extension par VS Code), sinon explique comment faire.
 // Demande le nom et l'e-mail Git s'ils manquent (à la main) ; après un échec de téléchargement, explique le proxy d'entreprise.
+// v24.6 : lancé par un agent (session GitHub Copilot ou Claude, sans terminal interactif), ne pose aucune question et ne
+// contrôle que Node et Git ; installe toujours le kit à la racine du dépôt git (remonte un kit dézippé dans un
+// sous-dossier, ne crée jamais de dépôt imbriqué) ; range le zip dans .kit/ ; fait le premier commit ;
+// « --envoyer » l'envoie sur GitHub (prompt de démarrage : l'utilisateur l'a demandé en le collant).
 import { spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
-import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { rangerZip } from './manifeste-kit.mjs';
 import { pathToFileURL } from 'node:url';
 
 const WINDOWS = process.platform === 'win32';
@@ -22,13 +27,16 @@ export function etapes(etat) {
     liste.push({ id: 'navigateur', libelle: 'Navigateur de test (Chromium)', commande: ['npx', ['playwright', 'install', 'chromium']] });
   }
   liste.push({ id: 'controle', libelle: 'Contrôle (npm run check)', commande: ['npm', ['run', 'check']] });
-  if (!etat.commits)
+  // Premier commit : dépôt sans commit, ou dépôt créé sur GitHub avec un README (le kit n'y est pas encore committé).
+  if (!etat.commits || etat.kitCommitte === false)
     liste.push({
       id: 'commit',
       libelle: 'Premier commit',
-      commande: ['git', ['commit', '-qm', 'Kit socle']],
+      commande: ['git', ['commit', '-qm', `Kit socle${etat.version ? ` ${etat.version}` : ''}`]],
       avant: ['git', ['add', '-A']],
     });
+  if (etat.envoyer)
+    liste.push({ id: 'envoi', libelle: 'Envoi sur GitHub (git push)', commande: ['git', ['push', '-u', 'origin', 'HEAD']] });
   return liste;
 }
 
@@ -69,7 +77,8 @@ export function versionAuMoins(v, min) {
  */
 export function verifierPrerequis(sonde) {
   const vscode = 'parcours VS Code + Copilot seulement ; Claude Code et claude.ai s’en passent';
-  const copilot = (sonde.extensions ?? []).some((e) => /^github\.copilot(-chat)?$/i.test(e));
+  // Copilot Chat est intégré aux versions récentes de VS Code : l'absence d'extension n'est plus une preuve d'absence.
+  const copilot = (sonde.extensions ?? []).some((e) => /^github\.copilot(-chat)?$/i.test(e)) || versionAuMoins(sonde.code, '1.106');
   return [
     {
       id: 'node',
@@ -116,12 +125,12 @@ export function verifierPrerequis(sonde) {
   ];
 }
 
-function sonderPoste() {
+function sonderPoste(agent = false) {
   const sortie = (cmd, args) => {
     const r = lancer([cmd, args], { silencieux: true });
     return r.status === 0 ? String(r.stdout ?? '').trim() : null;
   };
-  const code = sortie('code', ['--version'])?.split(/\r?\n/).at(0) ?? null;
+  const code = agent ? null : (sortie('code', ['--version'])?.split(/\r?\n/).at(0) ?? null);
   return {
     node: process.versions.node,
     git: sortie('git', ['--version']),
@@ -131,13 +140,16 @@ function sonderPoste() {
 }
 
 /** Affiche les prérequis manquants et, à la main sous Windows (ou pour l'extension), propose de les installer. */
-async function prerequis() {
-  const manquants = verifierPrerequis(sonderPoste()).filter((p) => !p.ok);
+async function prerequis(agent) {
+  // Lancé par un agent : il est lui-même l'outil de développement ; seuls Node et Git comptent.
+  const manquants = verifierPrerequis(sonderPoste(agent)).filter((p) => !p.ok && (!agent || p.bloquant));
   if (!manquants.length) {
-    console.log('[demarrer] Prérequis : Node.js, Git, VS Code et Copilot présents.');
+    console.log(
+      agent ? '[demarrer] Prérequis : Node.js et Git présents.' : '[demarrer] Prérequis : Node.js, Git, VS Code et Copilot présents.',
+    );
     return 0;
   }
-  const interactif = process.stdin.isTTY && process.stdout.isTTY;
+  const interactif = !agent && process.stdin.isTTY && process.stdout.isTTY;
   const winget = WINDOWS && lancer(['winget', ['--version']], { silencieux: true }).status === 0;
   const question = interactif ? createInterface({ input: process.stdin, output: process.stdout }) : null;
   let bloque = false;
@@ -179,12 +191,21 @@ export const MESSAGE_IDENTITE = [
   '  git config --global user.email "vous@entreprise.fr"',
 ].join('\n');
 
+/** Message pour l'agent quand Git ne connaît pas l'identité : la demander dans le chat, la régler pour ce dépôt. */
+export const MESSAGE_IDENTITE_AGENT = [
+  "[demarrer] Git ne connaît pas l'identité de l'utilisateur (nom et e-mail, inscrits dans l'historique des versions).",
+  "  Agent : demande-les à l'utilisateur dans le chat (jamais dans le terminal), puis lance, dans ce dossier :",
+  '  git config user.name "Prénom Nom"',
+  '  git config user.email "adresse@entreprise.fr"',
+  '  et relance la même commande d’installation (les étapes déjà faites sont sautées).',
+].join('\n');
+
 /** Demande le nom et l'e-mail Git s'ils manquent ; faux si l'identité reste inconnue. */
-async function identiteGit() {
-  const lire = (cle) => String(lancer(['git', ['config', cle]], { silencieux: true }).stdout ?? '').trim();
+async function identiteGit(agent, racine) {
+  const lire = (cle) => String(lancer(['git', ['config', cle]], { silencieux: true, cwd: racine }).stdout ?? '').trim();
   if (lire('user.name') && lire('user.email')) return true;
-  if (!(process.stdin.isTTY && process.stdout.isTTY)) {
-    console.error(MESSAGE_IDENTITE);
+  if (agent || !(process.stdin.isTTY && process.stdout.isTTY)) {
+    console.error(agent ? MESSAGE_IDENTITE_AGENT : MESSAGE_IDENTITE);
     return false;
   }
   console.log(
@@ -280,26 +301,146 @@ export function suite() {
   ].join('\n');
 }
 
+/**
+ * Commande à lancer, sans shell (fonction pure, testée) : sous Windows, npm et npx passent par leur script JavaScript
+ * lancé par node (pas de .cmd, pas de « shell: true », donc ni avertissement DEP0190 ni souci de chemin avec espaces) ;
+ * code passe par cmd.exe avec des arguments fixes.
+ */
+export function commandeSansShell(cmd, args, { windows = WINDOWS, node = process.execPath, existe = existsSync } = {}) {
+  if (!windows) return [cmd, args];
+  if (cmd === 'npm' || cmd === 'npx') {
+    const script = join(dirname(node), 'node_modules', 'npm', 'bin', `${cmd}-cli.js`);
+    if (existe(script)) return [node, [script, ...args]];
+    // Node installé autrement (nvm, volta…) : npm lancé par npm donne son propre chemin.
+    const parNpm = process.env.npm_execpath && cmd === 'npm' ? process.env.npm_execpath : null;
+    if (parNpm && existe(parNpm)) return [node, [parNpm, ...args]];
+    return ['cmd.exe', ['/d', '/s', '/c', [cmd, ...args].join(' ')]];
+  }
+  if (cmd === 'code') return ['cmd.exe', ['/d', '/s', '/c', ['code', ...args].join(' ')]];
+  return [cmd, args];
+}
+
 function lancer([cmd, args], options = {}) {
-  const exe = WINDOWS && (cmd === 'npm' || cmd === 'npx' || cmd === 'code') ? `${cmd}.cmd` : cmd;
-  return spawnSync(exe, args, { stdio: options.silencieux ? 'pipe' : 'inherit', shell: WINDOWS, encoding: 'utf8' });
+  const [exe, arguments_] = commandeSansShell(cmd, args);
+  return spawnSync(exe, arguments_, {
+    stdio: options.silencieux ? 'pipe' : 'inherit',
+    shell: false,
+    encoding: 'utf8',
+    cwd: options.cwd ?? process.cwd(),
+  });
 }
 
 function etatDuDossier(racine) {
   const depot = existsSync(join(racine, '.git'));
-  const commits = depot && lancer(['git', ['rev-parse', '--verify', 'HEAD']], { silencieux: true }).status === 0;
-  return { depot, commits, dependances: existsSync(join(racine, 'node_modules')) };
+  const commits = depot && lancer(['git', ['rev-parse', '--verify', 'HEAD']], { silencieux: true, cwd: racine }).status === 0;
+  const kitCommitte = commits
+    ? lancer(['git', ['cat-file', '-e', 'HEAD:garde-fous.lock.json']], { silencieux: true, cwd: racine }).status === 0
+    : false;
+  return { depot, commits, kitCommitte, dependances: existsSync(join(racine, 'node_modules')) };
 }
 
-export async function demarrer(racine = '.') {
-  if ((await prerequis()) !== 0) {
+/** Racine du dépôt git qui contient ce dossier (même s'il est plus haut), ou null. */
+export function racineGit(dossier) {
+  const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dossier, encoding: 'utf8' });
+  return r.status === 0 ? resolve(r.stdout.trim()) : null;
+}
+
+/** Fichiers que GitHub crée avec un dépôt neuf : le kit les remplace sans demander. */
+export const FICHIERS_DE_CREATION = ['README.md', '.gitignore', 'LICENSE', '.gitattributes'];
+
+/**
+ * Place du kit (fonction testée) : il doit être à la racine du dépôt git. Rend { racine } (rien à faire),
+ * { remonter: { depuis, vers, conflits: [] } } ou { refus }. Ne crée jamais de dépôt imbriqué.
+ */
+const reel = (chemin) => {
+  try {
+    return realpathSync(chemin);
+  } catch {
+    return resolve(chemin);
+  }
+};
+
+/** Fichier suivi par git et sans modification locale (créé par GitHub avec le dépôt, par exemple). */
+function propre(racine, fichier) {
+  const suivi = spawnSync('git', ['ls-files', '--error-unmatch', '--', fichier], { cwd: racine }).status === 0;
+  return suivi && spawnSync('git', ['diff', '--quiet', 'HEAD', '--', fichier], { cwd: racine }).status === 0;
+}
+
+export function placeDuKit(dossier, { git = racineGit(dossier), lister = readdirSync, estPropre = propre } = {}) {
+  const ici = reel(dossier);
+  if (git) git = reel(git);
+  if (!git || git === ici) return { racine: ici };
+  const rel = relative(git, ici);
+  if (rel.startsWith('..')) return { racine: ici };
+  if (existsSync(join(git, 'garde-fous.lock.json')))
+    return {
+      refus: `Le dépôt ${git} contient déjà un kit : « ${rel} » serait un second kit imbriqué. Supprimez ce sous-dossier, ou installez dans un autre dépôt.`,
+    };
+  if (rel.split(/[\\/]/).length > 1)
+    return {
+      refus: `Le kit est dans « ${rel} », à plus d'un niveau sous la racine du dépôt ${git} : déplacez son contenu à la racine, puis relancez.`,
+    };
+  // Comparaison sans la casse : Windows et macOS ne distinguent pas « Docs » de « docs ».
+  const enHaut = new Map(
+    lister(git)
+      .filter((n) => n !== '.git' && n !== rel)
+      .map((n) => [n.toLowerCase(), n]),
+  );
+  const conflits = lister(ici).filter((n) => {
+    const enFace = enHaut.get(n.toLowerCase());
+    if (!enFace) return false;
+    // Fichiers créés par GitHub avec le dépôt : remplacés seulement s'ils n'ont pas été modifiés.
+    return !(FICHIERS_DE_CREATION.includes(enFace) && estPropre(git, enFace));
+  });
+  if (conflits.length)
+    return {
+      refus: `Impossible de remonter le kit à la racine du dépôt ${git} sans écraser : ${conflits.join(', ')}. Déplacez ou supprimez ces fichiers, puis relancez.`,
+    };
+  return { remonter: { depuis: ici, vers: git } };
+}
+
+function remonter({ depuis, vers }) {
+  // Le verrou en dernier : une remontée interrompue (fichier tenu ouvert sous Windows) se reprend en relançant.
+  const noms = readdirSync(depuis).sort((a, b) => (a === 'garde-fous.lock.json') - (b === 'garde-fous.lock.json'));
+  for (const nom of noms) renameSync(join(depuis, nom), join(vers, nom));
+  rmdirSync(depuis);
+}
+
+/** Zip du kit à la racine (déposé là pour l'installation) : rangé dans .kit/ (référence des mises à jour). */
+function rangerLeZip(racine) {
+  const zips = readdirSync(racine).filter((n) => /^kit-socle-application-v\d+(?:\.\d+)*\.zip$/i.test(n));
+  for (const z of zips)
+    console.log(`[demarrer] Zip du kit rangé dans ${rangerZip(racine, z)} (versionné : sert de référence aux mises à jour).`);
+}
+
+export async function demarrer(dossier = '.', { agent = !process.stdin.isTTY, envoyer = false } = {}) {
+  if ((await prerequis(agent)) !== 0) {
     console.error('[demarrer] Prérequis manquants : installez-les, puis relancez.');
     return 1;
   }
+  const place = placeDuKit(dossier);
+  if (place.refus) {
+    console.error(`[demarrer] ${place.refus}`);
+    return 1;
+  }
+  if (place.remonter) {
+    remonter(place.remonter);
+    console.log(`[demarrer] Kit remonté à la racine du dépôt : ${place.remonter.vers} (pas de dépôt imbriqué).`);
+  }
+  const racine = place.racine ?? place.remonter.vers;
+  process.chdir(racine);
   for (const f of restaurerModeles(racine)) console.log(`[demarrer] ${f} remis en place (à inclure dans votre prochain commit).`);
+  rangerLeZip(racine);
   const etat = etatDuDossier(racine);
-  if (!etat.commits && !(await identiteGit())) return 1;
-  for (const e of etapes(etat)) {
+  let version = null;
+  try {
+    version = JSON.parse(readFileSync(join(racine, 'kit.json'), 'utf8')).version ?? null;
+  } catch {
+    // kit.json absent : commit sans numéro de version.
+  }
+  if (!etat.kitCommitte && !(await identiteGit(agent, racine))) return 1;
+  const sansOrigine = envoyer && lancer(['git', ['remote', 'get-url', 'origin']], { silencieux: true, cwd: racine }).status !== 0;
+  for (const e of etapes({ ...etat, version, envoyer: envoyer && !sansOrigine })) {
     console.log(`[demarrer] ${e.libelle}…`);
     if (e.avant) lancer(e.avant, { silencieux: true });
     if (lancer(e.commande).status !== 0) {
@@ -323,8 +464,15 @@ export async function demarrer(racine = '.') {
       return 1;
     }
   }
+  if (sansOrigine)
+    console.log(
+      '[demarrer] Pas encore de dépôt GitHub relié (remote « origin ») : créez le dépôt sur GitHub (vide), puis « git remote add origin <adresse> » et « git push -u origin HEAD ».',
+    );
   console.log(`\n${suite()}`);
   return 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exit(await demarrer());
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const args = process.argv.slice(2);
+  process.exit(await demarrer('.', { agent: args.includes('--agent') || !process.stdin.isTTY, envoyer: args.includes('--envoyer') }));
+}

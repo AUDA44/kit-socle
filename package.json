@@ -55,7 +55,8 @@
     "plan:vagues": "node tools/vagues.mjs",
     "construire:fusionner": "node tools/fusion-taches.mjs",
     "check:finition": "npm run check:lot && node tools/controles-lot.mjs --finition && node tools/conformite.mjs --strict && node tools/garde-fous.mjs --strict",
-    "kit:cloner": "node tools/cloner-application.mjs"
+    "kit:cloner": "node tools/cloner-application.mjs",
+    "ci:etat": "node tools/etat-ci.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",
@@ -115,7 +116,7 @@
     "secretlint": "12.0.0",
     "tailwindcss": "3.4.17",
     "typescript": "5.6.3",
-    "typescript-eslint": "8.71.2",
+    "typescript-eslint": "8.76.0",
     "vite": "7.3.8",
     "vite-plugin-singlefile": "2.3.4",
     "vitest": "4.1.12"
@@ -124,7 +125,13 @@
     "unzipper": "0.12.5",
     "vitest": "4.1.12",
     "qs": "6.16.1",
-    "uuid": "11.1.1"
+    "uuid": "11.1.1",
+    "@stryker-mutator/core": {
+      "minimatch": "11.0.19"
+    },
+    "archiver-utils": {
+      "glob": "15.0.9"
+    }
   },
   "appFile": "Application.html",
   "budget": {

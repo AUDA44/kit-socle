@@ -46,6 +46,12 @@ export async function validerParGithub(racine = '.', motif = '', { delaiMs = 240
     return 1;
   }
   const depot = nomDepot(spawnSync('git', ['remote', 'get-url', 'origin'], { cwd: racine, encoding: 'utf8' }).stdout);
+  if (json(['api', 'repos/{owner}/{repo}/actions/permissions'])?.enabled === false) {
+    console.error(
+      '[garde-fous:github] GitHub Actions est désactivé pour ce dépôt : la voie GitHub ne peut pas tourner. Validez dans le chat (phrase avec le code du résumé) ou au terminal.',
+    );
+    return 1;
+  }
   const depart = Date.now();
   const lancement = gh(['workflow', 'run', 'valider-garde-fous.yml', '--ref', 'main', '-f', `motif=${motif.trim()}`]);
   if (lancement.status !== 0) {

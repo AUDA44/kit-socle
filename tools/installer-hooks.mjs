@@ -12,59 +12,15 @@ const MARQUEUR = '# kit-socle : hook pre-commit géré par tools/installer-hooks
 
 export const CONTENU_HOOK = `#!/bin/sh
 ${MARQUEUR}
-# Refuse le commit si un secret, une erreur de lint ou un défaut de format est trouvé dans les fichiers indexés.
-# Le contournement (--no-verify, core.hooksPath) demande toujours confirmation dans les listes blanches de l'agent.
-
-LISTE=$(mktemp) || exit 1
-trap 'rm -f "$LISTE" "$LISTE.code"' EXIT
-
-# Fichiers ajoutés, copiés ou modifiés, séparés par des caractères NUL (noms avec espaces acceptés).
-git diff --cached --name-only --diff-filter=ACMR -z > "$LISTE"
-if [ ! -s "$LISTE" ]; then
-  exit 0
-fi
-
-echo "[pre-commit] Garde-fous (verrou des contrôles)..."
-# Le premier commit du dépôt (création du projet) embarque le verrou initial : seuls les commits suivants sont contrôlés.
-if git rev-parse --verify HEAD >/dev/null 2>&1 && tr '\\0' '\\n' < "$LISTE" | grep -qx 'garde-fous.lock.json' && [ "$GARDE_FOUS_VALIDE" != "1" ]; then
-  echo ""
-  echo "COMMIT REFUSÉ : garde-fous.lock.json ne se modifie que par « npm run garde-fous:valider », lancé par un humain."
+# Refuse le commit si un garde-fou a changé sans validation, ou si un secret, une erreur de lint ou un défaut de format
+# est trouvé dans les fichiers indexés. Les contrôles sont faits par tools/pre-commit.mjs (v24.6) : fichiers traités par
+# paquets (Windows compris), un outil en panne n'est jamais présenté comme une détection, worktree sans node_modules
+# signalé. Le contournement (--no-verify, core.hooksPath) demande toujours confirmation dans les listes blanches de l'agent.
+if [ ! -f tools/pre-commit.mjs ]; then
+  echo "COMMIT REFUSÉ : hook du kit v24.6 sur une branche plus ancienne (tools/pre-commit.mjs absent). Revenez sur la branche à jour, ou lancez « npm install » sur celle-ci." >&2
   exit 1
 fi
-if ! node tools/garde-fous.mjs; then
-  echo ""
-  echo "COMMIT REFUSÉ : un garde-fou (script, configuration, seuil, outil, liste blanche) a changé sans demande dans plan/GARDE-FOUS.md."
-  exit 1
-fi
-
-echo "[pre-commit] Recherche de secrets (secretlint)..."
-if ! xargs -0 npx --no-install secretlint < "$LISTE"; then
-  echo ""
-  echo "COMMIT REFUSÉ : un secret potentiel (clé, jeton, mot de passe) est présent dans les fichiers indexés."
-  echo "Retirez-le du fichier (utilisez une variable d'environnement), puis refaites « git add » et recommencez."
-  exit 1
-fi
-
-# Fichiers de code indexés (ts, tsx, js, mjs), toujours séparés par NUL.
-tr '\\0' '\\n' < "$LISTE" | grep -E '\\.(ts|tsx|js|mjs)$' | tr '\\n' '\\0' > "$LISTE.code"
-
-if [ -s "$LISTE.code" ]; then
-  echo "[pre-commit] Analyse du code (eslint)..."
-  if ! xargs -0 npx --no-install eslint --cache --cache-location node_modules/.cache/eslint --no-warn-ignored < "$LISTE.code"; then
-    echo ""
-    echo "COMMIT REFUSÉ : erreurs ESLint dans les fichiers indexés. Corrigez-les (npm run lint), refaites « git add » et recommencez."
-    exit 1
-  fi
-fi
-
-echo "[pre-commit] Vérification du format (prettier)..."
-if ! xargs -0 npx --no-install prettier --check --ignore-unknown < "$LISTE"; then
-  echo ""
-  echo "COMMIT REFUSÉ : fichiers mal formatés. Lancez « npm run format », refaites « git add » et recommencez."
-  exit 1
-fi
-
-exit 0
+exec node tools/pre-commit.mjs
 `;
 
 function dossierHooks(racine) {

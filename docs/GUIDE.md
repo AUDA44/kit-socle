@@ -283,7 +283,7 @@ Claude Code lit `.claude/skills/` : lancez `npm run skills:claude` une fois pour
 
 | Emplacement | Rôle | Qui l'écrit |
 |---|---|---|
-| `PROMPT-DEMARRAGE.txt` | Prompt de démarrage complet (facultatif : « Bonjour » suffit) | Kit |
+| `PROMPT-DEMARRAGE.txt` | Prompt d'installation à coller dans une session GitHub Copilot (zip déposé dans le dépôt, v24.6) ; le prompt de cadrage est dans `PROMPTS.md` | Kit |
 | `demarrer.cmd` | Installation, vérification, ouverture de VS Code | Kit |
 | `.github/copilot-instructions.md`, `AGENTS.md` | Règles permanentes de l'agent | Kit |
 | `.github/prompts/`, `.claude/commands/` | Commandes `/cadrer-application`, `/construire-application`, `/ajouter-fonctionnalite` | Kit |

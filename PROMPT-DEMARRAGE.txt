@@ -1,3 +1,9 @@
-Cadre une nouvelle application sur le socle de ce dépôt. Si tu n'es pas l'agent Cadreur, lis `.github/agents/cadreur.agent.md` et applique-le à la lettre (le modèle ne bascule alors pas : Claude Opus 5.5 conseillé pour le cadrage, Claude Sonnet 5.5 pour la construction).
+Installe le Kit Socle dans ce dépôt et prépare-le, sans me faire ouvrir de terminal : tu lances toi-même les commandes, je les approuve.
 
-Ma description de départ (facultative, fonctionnalités en vrac acceptées) :
+1. Si le kit n'est pas encore là (pas de fichier AGENTS.md à la racine), dézippe le zip kit-socle-application-v….zip à la racine du dépôt, directement, sans sous-dossier : « tar -xf <zip> » sous Windows, « unzip -q <zip> » sous Linux ou Mac. S'il y a plusieurs zips, arrête-toi et demande-moi lequel.
+2. Lance « node tools/demarrer.mjs --agent --envoyer ». Il remet le kit à la racine si besoin, range le zip dans .kit/, installe, contrôle, fait le premier commit et l'envoie sur GitHub.
+3. S'il dit que git ne connaît pas mon identité, demande-moi mon nom et mon e-mail ici, règle-les comme il l'indique, puis relance la même commande.
+4. S'il refuse une étape, lis son message et dis-moi en une phrase ce qu'il faut faire. Ne contourne jamais un contrôle (pas de --no-verify) et ne modifie jamais garde-fous.lock.json.
+5. Quand c'est fini, dis-moi d'ouvrir une nouvelle session sur ce dossier avec l'agent Cadreur (« + › Agent › Cadreur ») et d'écrire « Bonjour ».
+
+Kit déjà installé (dépôt créé avec « Use this template ») : saute l'étape 1.

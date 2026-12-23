@@ -9,11 +9,16 @@ Fonctionnement détaillé : `docs/GUIDE.md`.
 
 | Votre outil | Vous faites | L'IA fait |
 |---|---|---|
+| **Application GitHub Copilot** (v24.6, rien à lancer soi-même) | 1. Créer un dossier et y glisser le zip (Explorateur Windows), ou créer le dépôt avec « Use this template » sur le dépôt modèle du kit. 2. Nouvelle session sur ce dossier : **Computer**, **worktree désactivé**, agent par défaut. 3. Coller le texte de `PROMPT-DEMARRAGE.txt` (aussi dans la page de la version sur GitHub). 4. Approuver les commandes proposées ; donner nom et e-mail si l'agent les demande. 5. Nouvelle session : **+ › Agent › Cadreur**, « Bonjour ». 6. Répondre au cadrage | Dézippe à la racine, range le zip dans `.kit/`, installe, contrôle, premier commit et envoi sur GitHub ; puis cadre et construit |
 | **VS Code + Copilot** (1.106 ou plus) | 1. Dézipper dans un dossier vide. 2. Double-cliquer sur `demarrer.cmd` (il vérifie les prérequis et propose de les installer). 3. VS Code s'ouvre : faire confiance au dossier, puis se connecter à Copilot (première fois). 4. Dans le chat, choisir l'agent **Cadreur** et écrire « Bonjour ». 5. Répondre au cadrage, puis cliquer **Lancer la construction**. 6. En fin de lot : **Passe de design**, **Relire le lot**, puis **Continuer la construction** | Installe et contrôle, cadre, écrit le plan, construit (Sonnet), soigne le design et fait relire (Opus) |
 | **Claude Code** | 1. Dézipper dans un dossier vide. 2. Double-cliquer sur `demarrer.cmd` (il vérifie Node et Git et propose de les installer). 3. Ouvrir Claude Code dans ce dossier. 4. Faire confiance au dossier et se connecter (première fois). 5. Écrire « Bonjour ». 6. Répondre au cadrage, puis « oui » à « On lance la construction ? » | Lance `npm run demarrer`, cadre, puis confie la construction et les relectures à ses sous-agents |
 | **claude.ai + GitHub** (rien à installer) | 1. Créer un dépôt privé sur github.com. 2. Y déposer le zip (Add file › Upload files). 3. Ouvrir claude.ai/code (la première fois : relier GitHub et autoriser Claude sur le dépôt), choisir le dépôt. 4. Écrire « Dézippe le zip du kit à la racine du dépôt, supprime le zip, committe et pousse sur main » (si une demande de fusion s'ouvre : Merge sur GitHub). 5. Nouvelle session : « Bonjour ». 6. Répondre, puis « oui » | Comme Claude Code, dans un espace de travail distant ; pousse sur GitHub après chaque tâche. V1 : vous envoie le fichier de l'application à copier dans le dossier partagé |
 
 Livraison en V2 ou V3 : dites « déploie » ; l'IA lance `npm run deployer:github` et GitHub vous demande d'approuver (un clic) avant toute mise en ligne. Les sections suivantes détaillent chaque étape.
+
+### Si GitHub Actions est désactivé sur votre dépôt (v24.6)
+
+Certaines organisations désactivent ou restreignent GitHub Actions. Le contrôle « Qualité » ne tourne alors pas : GitHub peut l'afficher en rouge, mais ce n'est pas un défaut de votre application. `npm run ci:etat` (ou l'agent) l'affiche comme **« non exécuté »**. Dans ce cas : la référence est le contrôle local `npm run check:lot`, lancé par l'agent en fin de lot ; les garde-fous se valident dans le chat (phrase avec le code du résumé) ou au terminal, pas par GitHub ; demandez à l'administrateur de l'organisation d'autoriser Actions pour retrouver le contrôle à chaque envoi.
 
 ## 0. Pourquoi utiliser ce socle
 

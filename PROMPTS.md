@@ -2,6 +2,10 @@
 
 Le plus simple : choisir l'agent voulu (**Cadreur**, **Constructeur**, **Relecteur**, **Expert**) dans la liste des agents du chat, dans une nouvelle conversation : son modèle est appliqué automatiquement. Les blocs ci-dessous servent si les agents n'apparaissent pas : copiez le bloc voulu dans le chat (nouvelle conversation) et remplacez « <votre texte> » ; choisissez alors vous-même le modèle : celui de `npm run modeles` (recommandés : Opus 5.5 pour cadrer et relire, Sonnet 5.5 pour construire).
 
+## installer (premier prompt, dans un dépôt où le zip du kit vient d'être déposé)
+
+Le texte complet est dans `PROMPT-DEMARRAGE.txt` (aussi dans la page de la version, sur GitHub) : à coller dans une session GitHub Copilot ouverte sur le dossier, sans worktree, agent par défaut.
+
 ## cadrer-application
 
 ```text

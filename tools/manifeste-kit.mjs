@@ -51,9 +51,12 @@ export function rangerZip(racine, cheminZip) {
  */
 export function creerManifeste(racine, { variante }) {
   const zips = readdirSync(racine).filter((n) => MOTIF_ZIP.test(n));
-  const zip = zips.length === 1 ? rangerZip(racine, zips[0]) : null;
+  // v24.6 : l'installation (npm run demarrer) range déjà le zip dans .kit/.
+  const dejaRanges = existsSync(join(racine, DOSSIER_KIT)) ? readdirSync(join(racine, DOSSIER_KIT)).filter((n) => MOTIF_ZIP.test(n)) : [];
+  const zip =
+    zips.length === 1 ? rangerZip(racine, zips[0]) : !zips.length && dejaRanges.length === 1 ? `${DOSSIER_KIT}/${dejaRanges[0]}` : null;
   const manifeste = {
-    version: versionDuKit(racine, zips[0] ?? null),
+    version: versionDuKit(racine, zips[0] ?? dejaRanges[0] ?? null),
     variante,
     modules: [],
     zip,

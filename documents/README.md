@@ -4,7 +4,7 @@
 
 | Document | Pour quoi faire |
 |---|---|
-| `Mode-operatoire.pdf` | Du zip à une application construite par l'IA : les gestes, outil par outil (VS Code + Copilot, Claude Code, claude.ai) |
+| `Mode-operatoire.pdf` | Du zip à une application construite par l'IA : les gestes, outil par outil (application GitHub Copilot sans terminal, VS Code + Copilot, Claude Code, claude.ai) |
 | `Kit-Socle-l-essentiel.pdf` | La présentation en quelques diapositives : le problème, l'architecture, les trois leviers, les annexes |
 | `De-l-idee-au-Kit-Socle-la-demarche.pdf` | Comment le kit est né, étape par étape, et ce que chaque version a apporté |
 | `Video-presentation.mp4` | La vidéo de présentation (1 min 08) |

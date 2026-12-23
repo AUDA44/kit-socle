@@ -81,6 +81,7 @@ Preuve attendue pour chaque correction : un test qui simule l'échec (dépôt qu
 
 Un passage complet de la CI coûte environ 30 minutes du forfait GitHub de l'utilisateur, et un échec dans `check:lot` en coûte près de 20. Renvoyer « pour voir » ne corrige rien et vide le forfait.
 
+0. D'abord `npm run ci:etat` (v24.6) : « non exécuté » (GitHub Actions désactivé ou restreint, démarrage refusé, forfait épuisé) n'est pas un échec. Ne rien corriger dans le code, le dire à l'utilisateur une fois ; la référence est alors le contrôle local `npm run check:lot`, et les garde-fous se valident dans le chat ou au terminal.
 1. Lire la cause : `gh run view <id> --log-failed` (l'étape en échec et ses dernières lignes), ou l'artefact « qualite » (`gh run download <id> -n qualite -D /tmp/qualite`).
 2. Corriger, puis reproduire en local la partie qui échouait (`npm run check:tache`, le test e2e visé, `npm run garde-fous`).
 3. Captures Linux en écart : ne jamais les produire dans la session. Reprendre celles de l'artefact de ce même passage, les committer avec la raison dans `docs/DECISIONS.md`, en une fois pour tous les écrans concernés.
