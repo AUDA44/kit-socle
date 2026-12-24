@@ -29,6 +29,21 @@ describe('état du contrôle Qualité (v24.6)', () => {
     expect(classerEtat({ permissions: null, run: run('cancelled'), jobs: [] }).etat).toBe('annule');
     expect(classerEtat({ permissions: null, run: run('skipped'), jobs: [] }).etat).toBe('non-execute');
   });
+  it('résultat d’un autre commit : ce code n’est pas encore contrôlé (v24.7)', () => {
+    const r = (conclusion) => ({ ...run(conclusion), head_sha: 'ancien00' });
+    const etat = (o) =>
+      classerEtat({ permissions: { enabled: true }, jobs: [{ steps: [{ name: 'x', conclusion: 'failure' }] }], tete: 'nouveau', ...o })
+        .etat;
+    expect(etat({ run: r('success') })).toBe('pas-envoye');
+    expect(etat({ run: r('failure') })).toBe('pas-envoye');
+    expect(etat({ run: r('success'), tete: 'ancien00' })).toBe('reussi');
+    expect(etat({ run: null, envoye: false })).toBe('pas-envoye');
+    // Actions coupé ou budget épuisé : reste « non exécuté », aucune autre machine ne contrôlera.
+    expect(etat({ run: r('startup_failure') })).toBe('non-execute');
+    expect(etat({ run: r('failure'), jobs: [{ steps: [] }] })).toBe('non-execute');
+    expect(etat({ run: null, envoye: false, permissions: { enabled: false } })).toBe('non-execute');
+    expect(message({ etat: 'pas-envoye', raison: 'x' })).toMatch(/pas encore/);
+  });
   it('le message « non exécuté » dit que ce n’est pas un échec et donne la référence locale', () => {
     const m = message({ etat: 'non-execute', raison: 'x' });
     expect(m).toMatch(/pas un échec/);

@@ -10,6 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const MARQUEUR = '# kit-socle : hook pre-commit géré par tools/installer-hooks.mjs';
 
+const MARQUEUR_PUSH = '# kit-socle : hook pre-push géré par tools/installer-hooks.mjs';
+
 export const CONTENU_HOOK = `#!/bin/sh
 ${MARQUEUR}
 # Refuse le commit si un garde-fou a changé sans validation, ou si un secret, une erreur de lint ou un défaut de format
@@ -23,6 +25,22 @@ fi
 exec node tools/pre-commit.mjs
 `;
 
+/** v24.7 : avertit avant un envoi que GitHub refusera (garde-fous non validés). Ne bloque jamais. */
+export const CONTENU_PRE_PUSH = `#!/bin/sh
+${MARQUEUR_PUSH}
+[ -f tools/pre-push.mjs ] || exit 0
+node tools/pre-push.mjs || true
+exit 0
+`;
+
+/** Installe pre-push sauf si le projet en a déjà un autre (Git LFS par exemple), jamais remplacé. */
+function installerPrePush(dossier) {
+  const cible = join(dossier, 'pre-push');
+  if (existsSync(cible) && !readFileSync(cible, 'utf8').includes(MARQUEUR_PUSH)) return;
+  writeFileSync(cible, CONTENU_PRE_PUSH, { encoding: 'utf8', mode: 0o755 });
+  chmodSync(cible, 0o755);
+}
+
 function dossierHooks(racine) {
   try {
     const chemin = execFileSync('git', ['rev-parse', '--git-path', 'hooks'], { cwd: racine, encoding: 'utf8' }).trim();
@@ -34,6 +52,18 @@ function dossierHooks(racine) {
 }
 
 export function installerHooks(racine) {
+  const resultat = installerPreCommit(racine);
+  if (resultat.etat !== 'sans-depot') {
+    try {
+      installerPrePush(dossierHooks(racine));
+    } catch {
+      // Simple avertissement : son échec ne doit rien coûter au hook de commit, déjà installé.
+    }
+  }
+  return resultat;
+}
+
+function installerPreCommit(racine) {
   if (!existsSync(join(racine, '.git'))) {
     return {
       etat: 'sans-depot',

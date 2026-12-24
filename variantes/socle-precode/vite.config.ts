@@ -3,7 +3,12 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { existsSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath, URL } from 'node:url';
+
+// Tests en parallèle (v24.7) : par défaut, Vitest laisse un cœur libre et n'en utilise donc qu'un sur une machine à deux cœurs
+// (GitHub, sessions cloud). KIT_COEURS=1 revient à un seul (poste chargé, test instable à étudier).
+const COEURS = Number(process.env.KIT_COEURS) || (availableParallelism() < 2 ? 1 : Math.max(2, availableParallelism() - 1));
 
 // L'application est livrée en UN seul fichier HTML ouvert en file:// depuis un dossier partagé.
 // Tout (JS, CSS, polices, images) doit être inliné : aucun fetch de ressource locale.
@@ -41,6 +46,9 @@ export default defineConfig({
       { extends: true, test: { name: 'ecrans', environment: 'jsdom', include: ['src/**/*.test.tsx'] } },
     ],
     globals: false,
+    maxWorkers: COEURS,
+    // Limite contre un blocage, pas une mesure : des tests créent de vrais dépôts git, lents sous Windows ou en parallèle.
+    testTimeout: 30_000,
     // Socle précodé (variante V1) : registre complet installé avant chaque fichier de test.
     setupFiles: existsSync('src/testSetup.ts') ? ['src/testSetup.ts'] : [],
     // Couverture des règles métier : `npm run couverture`. Seul le code `domain/` des modules est mesuré.

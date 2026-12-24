@@ -101,7 +101,7 @@ export function dependancesInterdites(racine, gardes, retires) {
             : m[1].startsWith('.')
               ? relative(join(racine, 'src/modules'), resolve(dirname(p), m[1])).split(sep)[0]
               : null;
-          if (cible && ids.has(cible)) out.push(`${relative(racine, p)} → ${cible}`);
+          if (cible && ids.has(cible)) out.push(`${relative(racine, p).split(sep).join('/')} → ${cible}`);
         }
       }
     }

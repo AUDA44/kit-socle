@@ -11,6 +11,8 @@ Avant de commencer : lire les leçons de ce skill dans `plan/LECONS.md` (section
 
 ## 1. Le bon niveau
 
+Quel contrôle lancer, et à quel moment : `docs/socle/TESTS.md`.
+
 Tester au niveau le plus bas qui prouve le critère. Plus bas = plus rapide, plus précis, moins fragile.
 
 | Ce qu'on prouve | Niveau | Outil, emplacement |
@@ -30,6 +32,7 @@ Un droit se teste sur **chaque couche** où il est appliqué (`docs/socle/STOCKA
 |---|---|
 | Fichier `.test.ts` (règle, données, outil) | Tourne sous node, sans navigateur simulé : plus rapide. S'il touche au DOM (`document`, `window`, `localStorage`…), il déclare `// @vitest-environment jsdom` en première ligne. Message « document is not defined » ou « window is not defined » : `npm run tests:environnement` repère et annote |
 | Fichier `.test.tsx` (écran) | Tourne sous jsdom, sans annotation |
+| Tests lancés **en parallèle** (v24.7) | Un test ne dépend ni de l'ordre, ni d'un fichier écrit par un autre test, ni d'un port ou d'un nom fixe. Rouge seulement en parallèle : corriger le test, ne pas garder `KIT_COEURS=1` |
 | Test qui mesure une **durée** (performance, temps réel) | Projet `perf`, lancé à la demande (`npm run perf`), jamais dans les tests lancés à chaque contrôle : une durée varie d'une machine à l'autre |
 | Test de **volume** ou de **concurrence** qui vérifie un **résultat** (aucune perte, aucune corruption, ordre respecté) | Reste dans les tests lancés à chaque contrôle, même s'il prend quelques secondes, à condition d'être déterministe : horloge simulée, ordre des opérations fixé, aucune attente réelle |
 
@@ -62,7 +65,7 @@ Un droit se teste sur **chaque couche** où il est appliqué (`docs/socle/STOCKA
 | Capture de référence mise à jour sans raison écrite dans `docs/DECISIONS.md` | Valide une régression |
 | Capture de référence Linux (`*-linux.png`) créée sur un poste ou dans une session cloud | Un autre Chrome change les pixels : la CI tombe. Les références Linux viennent de l'artefact « qualite » de la CI (leçon remontée, v24.1) |
 | Test qui fige un détail d'affichage (classe CSS, texte décoratif) | Casse sans bug, rate les vrais bugs |
-| Délai arbitraire (`waitForTimeout`) | Test instable ; attendre un état visible |
+| Délai arbitraire (`waitForTimeout`) | Test instable, surtout en parallèle ; attendre un état visible ou stable (exemple : `attendreRenduStable`, `tests/e2e/lot/app.ts`) |
 
 ## 6. Erreurs silencieuses (Relecteur, axe G14)
 

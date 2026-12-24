@@ -354,7 +354,7 @@ export const FICHIERS_DE_CREATION = ['README.md', '.gitignore', 'LICENSE', '.git
  */
 const reel = (chemin) => {
   try {
-    return realpathSync(chemin);
+    return realpathSync.native(chemin); // nom long, comme git (Windows : RUNNER~1 → runneradmin)
   } catch {
     return resolve(chemin);
   }

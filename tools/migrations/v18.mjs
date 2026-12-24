@@ -2,7 +2,7 @@
 // diffèrent que par des commentaires (composants rapatriés d'une application et nettoyés) est résolu ici, avec la version du
 // kit ; tout autre conflit reste à arbitrer. Le reste : notes pour l'utilisateur.
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { memeCode } from '../mettre-a-jour-kit.mjs';
 
 function fichiersKit(dossier, racine = dossier, out = []) {
@@ -10,7 +10,7 @@ function fichiersKit(dossier, racine = dossier, out = []) {
   for (const e of readdirSync(dossier)) {
     const p = join(dossier, e);
     if (statSync(p).isDirectory()) fichiersKit(p, racine, out);
-    else if (e.endsWith('.kit')) out.push(relative(racine, p).slice(0, -'.kit'.length));
+    else if (e.endsWith('.kit')) out.push(relative(racine, p).split(sep).join('/').slice(0, -'.kit'.length));
   }
   return out;
 }

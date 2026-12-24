@@ -18,7 +18,7 @@ Le relecteur **ne modifie aucun fichier de code** : il écrit seulement son rapp
 1. Le diff du lot : `git diff lot-<N>-debut..HEAD` (l'étiquette est posée au début de chaque lot ; lots nommés : `lot-final-debut`, `lot-finition-visuelle-debut` ; relecture finale du profil Essentiel : depuis le premier commit de construction, `lot-1-debut`) et `git log --oneline lot-<N>-debut..HEAD`.
 2. Les tâches du lot (`plan/tasks/Fxx-*.md`) et les sections correspondantes de `docs/SPEC.md`, `docs/BUSINESS_RULES.md`, `docs/DATA_MODEL.md`.
 3. `docs/socle/DEFINITION_OF_DONE.md`, cette grille, `docs/socle/THEMES.md` si des écrans ont changé.
-4. Les sorties de `npm run check:lot` (à relancer, pas à croire sur parole) et les captures `tests/e2e/__captures__`.
+4. Les sorties de `npm run check:lot` (à relancer soi-même, pas à croire sur parole ; l'outil reprend le résultat si le code est identique, contrôle entier avec `-- --forcer` : `docs/socle/TESTS.md`) et les captures `tests/e2e/__captures__`.
 
 ## 3. Grille
 
@@ -56,7 +56,7 @@ Fichier `plan/relectures/lot-<N>.md`, où `<N>` est l'identifiant du lot tiré d
 
 ```
 # Relecture du lot <N> — <date> — <modèle> — indépendante : oui / non
-Diff : lot-<N>-debut..<commit>   ·   check:lot : vert / rouge (résumé)
+Diff : lot-<N>-debut..<commit>   ·   check:lot : vert / rouge, entier / repris (résumé)
 
 | # | Gravité | Axe | Constat | Preuve | Correction attendue |
 |---|---|---|---|---|---|

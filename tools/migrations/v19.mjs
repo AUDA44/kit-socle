@@ -5,7 +5,7 @@
 // Tout autre conflit reste à arbitrer.
 import { ajouterRoleQualite } from './v21.mjs';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 
 /** Valeurs du kit par défaut (identiques à src/parametres.ts livré). */
 export const DEFAUTS = {
@@ -237,7 +237,7 @@ function fichiersKit(dossier, racine = dossier, out = []) {
   for (const e of readdirSync(dossier)) {
     const p = join(dossier, e);
     if (statSync(p).isDirectory()) fichiersKit(p, racine, out);
-    else if (e.endsWith('.kit')) out.push(relative(racine, p).slice(0, -'.kit'.length));
+    else if (e.endsWith('.kit')) out.push(relative(racine, p).split(sep).join('/').slice(0, -'.kit'.length));
   }
   return out;
 }
@@ -278,7 +278,7 @@ export async function migrer({ racine, journal }) {
     for (const e of readdirSync(d)) {
       const p = join(d, e);
       if (statSync(p).isDirectory()) parcourir(p);
-      else if (/\.(tsx?|m?js)$/.test(e)) sources.push([relative(racine, p), readFileSync(p, 'utf8')]);
+      else if (/\.(tsx?|m?js)$/.test(e)) sources.push([relative(racine, p).split(sep).join('/'), readFileSync(p, 'utf8')]);
     }
   };
   parcourir(join(racine, 'src'));

@@ -2,7 +2,7 @@
 // Validation des garde-fous sans terminal (v24.4) : phrase dans le chat captée par le hook UserPromptSubmit, ticket à usage
 // unique, mode --valider-ci réservé au workflow GitHub, résumé comparé au kit, lancement par GitHub.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -304,7 +304,7 @@ describe('agent : aucune validation par des commandes ordinaires (relecture séc
     'git checkout main',
   ])('permis : %s', (c) => expect(bash(c)).toBeNull());
   it('Edit par un lien symbolique vers tools/ : bloqué', () => {
-    execFileSync('ln', ['-s', join(racine, 'tools'), join(racine, 'lien')]);
+    symlinkSync(join(racine, 'tools'), join(racine, 'lien'), 'junction'); // junction : sans droits particuliers sous Windows
     expect(decision({ tool_name: 'Write', tool_input: { file_path: join(racine, 'lien/garde-claude.mjs') } }, racine)).toMatch(/protégé/);
   });
   it('tâche programmée ou message qui contient la phrase : bloqué ; message à l’utilisateur : permis', () => {

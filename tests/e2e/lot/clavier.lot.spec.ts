@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { ouvrirAvecApparence } from './app';
 import { routesDeLApplication } from './routes';
@@ -11,8 +11,6 @@ import { routesDeLApplication } from './routes';
 // 4. ordre de tabulation (2.4.3, échec F44) : aucun tabindex positif, l'ordre suit celui du document.
 // Résultat écrit dans reports/clavier.json (lu par le rapport qualité).
 const TABULATIONS = 40;
-// Résultat de ce lot seulement : un test sauté ne doit pas laisser lire un ancien résultat.
-test.beforeAll(() => rmSync('reports/clavier.json', { force: true }));
 
 interface Focus {
   description: string;

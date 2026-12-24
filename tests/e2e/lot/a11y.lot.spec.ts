@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { ouvrirAvecApparence } from './app';
 import { routesDeLApplication } from './routes';
 import { THEMES as REGISTRE_THEMES } from '../../../src/core/themes/registre';
@@ -11,8 +11,14 @@ import { THEMES as REGISTRE_THEMES } from '../../../src/core/themes/registre';
 // Toutes les violations (y compris moderate/minor, non bloquantes) sont écrites dans reports/accessibilite/
 // pour le rapport qualité (tools/rapport-qualite.mjs).
 type Violation = { id: string; impact?: string | null; nodes: unknown[] };
-// Mesures de ce lot seulement : le dossier est vidé avant les tests (projet « lot » : un seul worker).
-test.beforeAll(() => rmSync('reports/accessibilite', { recursive: true, force: true }));
+/** Couleurs mesurées par axe (contraste) : sans elles, un échec vu seulement sur GitHub ne s'explique pas. */
+type Noeud = { any?: { data?: { fgColor?: string; bgColor?: string; contrastRatio?: number; expectedContrastRatio?: string } | null }[] };
+const couleurs = (n?: Noeud) => {
+  const d = n?.any?.[0]?.data;
+  return d?.contrastRatio ? `, ${d.fgColor} sur ${d.bgColor} : ${d.contrastRatio} au lieu de ${d.expectedContrastRatio}` : '';
+};
+// Chaque test écrit son propre fichier : ils peuvent tourner en parallèle (dossier vidé avant par preparation.setup.ts).
+test.describe.configure({ mode: 'parallel' });
 
 function consigner(nom: string, ecrans: number, violations: { route: string; v: Violation }[]) {
   mkdirSync('reports/accessibilite', { recursive: true });
@@ -39,7 +45,8 @@ for (const theme of THEMES) {
       );
       const graves = resultat.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       const detail = graves.map(
-        (v) => `${v.impact} · ${v.id} · ${v.help} (${v.nodes.length} élément(s), ex. ${v.nodes[0]?.target.join(' ')})`,
+        (v) =>
+          `${v.impact} · ${v.id} · ${v.help} (${v.nodes.length} élément(s), ex. ${v.nodes[0]?.target.join(' ')}${couleurs(v.nodes[0] as Noeud)})`,
       );
       expect(detail, `Violations d'accessibilité graves :\n${detail.join('\n')}`).toEqual([]);
     });
@@ -56,13 +63,17 @@ for (const [theme, mode] of [
     const problemes: string[] = [];
     const toutes: { route: string; v: Violation }[] = [];
     const routes = await routesDeLApplication(page);
+    // Limite proportionnelle au nombre d'écrans (v24.7) : fixe, elle finissait dépassée sur une grande application.
+    test.setTimeout(60_000 + routes.length * 8_000);
     for (const route of routes) {
       await page.evaluate((r) => (window.location.hash = r), route);
       await page.waitForTimeout(150);
       const resultat = await new AxeBuilder({ page }).withTags(NORMES_WCAG).analyze();
       for (const v of resultat.violations) toutes.push({ route, v });
       for (const v of resultat.violations.filter((x) => x.impact === 'serious' || x.impact === 'critical'))
-        problemes.push(`${route} · ${v.impact} · ${v.id} · ${v.help} (ex. ${v.nodes[0]?.target.join(' ')})`);
+        problemes.push(
+          `${route} · ${v.impact} · ${v.id} · ${v.help} (ex. ${v.nodes[0]?.target.join(' ')}${couleurs(v.nodes[0] as Noeud)})`,
+        );
     }
     consigner(`ecrans-${theme}-${mode}`, routes.length, toutes);
     expect(problemes, `Violations d'accessibilité graves :\n${problemes.join('\n')}`).toEqual([]);

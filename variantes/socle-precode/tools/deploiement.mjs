@@ -132,10 +132,10 @@ export async function deployer({ cible, options, env, outils = outilsReels, proj
             ),
         },
         {
-          libelle: 'Contrôles complets (npm run check:lot)',
+          libelle: 'Contrôles complets (npm run check:lot -- --forcer)',
           faire: () =>
             verifierCode(
-              outils.executer('npm', ['run', 'check:lot'], { cwd: projet, ...cible.envControles?.(env) }),
+              outils.executer('npm', ['run', 'check:lot', '--', '--forcer'], { cwd: projet, ...cible.envControles?.(env) }),
               'Contrôles en échec : rien n’a été déployé.',
             ),
         },

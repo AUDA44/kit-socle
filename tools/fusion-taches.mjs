@@ -9,7 +9,7 @@
 //      (toujours en séquentiel) ;
 //   2. fusion (--no-ff) ; un conflit sur un fichier commun où les deux côtés n'ont fait qu'ajouter des lignes est
 //      résolu en gardant les deux ajouts ; tout autre conflit annule la fusion : la tâche est à refaire en séquentiel.
-// Puis contrôle complet (`npm run check:tache -- --complet`, puis `npm run e2e`) sur l'arbre fusionné. Seulement s'il est vert :
+// Puis contrôle complet (`npm run check:tache -- --complet`, qui comprend les parcours e2e) sur l'arbre fusionné. Seulement s'il est vert :
 // fragments de journal ajoutés à plan/JOURNAL.md, tâches cochées dans plan/PROGRESS.md, commit. S'il est rouge :
 // rien n'est coché ; corriger, puis relancer la même commande (les fusions déjà faites sont reconnues).
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -144,7 +144,7 @@ const gitOk = (racine, ...args) => spawnSync('git', args, { cwd: racine, encodin
 
 function controleComplet(racine) {
   const npm = (args) => spawnSync('npm', args, { cwd: racine, stdio: 'inherit', shell: process.platform === 'win32' }).status === 0;
-  return npm(['run', 'check:tache', '--', '--complet']) && npm(['run', 'e2e']);
+  return npm(['run', 'check:tache', '--', '--complet']); // check:all : e2e compris
 }
 
 /** Vrai si la tâche a déjà été fusionnée par cet outil (commit « Fusion <id> … » dans l'historique). */
@@ -278,7 +278,7 @@ export function fusionner(racine, ids, { controle = controleComplet, date = new 
     writeFileSync(cheminJournal, journal);
     for (const f of fragments) git(racine, 'rm', '-q', FRAGMENT(f.id));
     git(racine, 'add', 'plan/PROGRESS.md', 'plan/JOURNAL.md');
-    git(racine, 'commit', '-m', `Vague ${fusionnees.join(', ')} : fusion vérifiée (check:tache --complet et e2e verts)`);
+    git(racine, 'commit', '-m', `Vague ${fusionnees.join(', ')} : fusion vérifiée (check:tache --complet vert)`);
   } catch (e) {
     git(racine, 'reset', '-q', '--hard', 'HEAD');
     throw new Error(`cases non cochées, état remis comme après les fusions : ${e.message}`);

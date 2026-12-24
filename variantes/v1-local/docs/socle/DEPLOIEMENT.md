@@ -7,7 +7,7 @@ Activé si le cadrage l'a choisi (D5), choix rappelé et confirmé à la livrais
 | # | Étape |
 |---|---|
 | 1 | Refuse si des modifications ne sont pas commitées (la version déployée est tracée par son commit) |
-| 2 | Contrôles complets (`npm run check:lot`) : au moindre échec, rien n'est déployé |
+| 2 | Contrôles complets (`npm run check:lot -- --forcer`) : au moindre échec, rien n'est déployé |
 | 3 | Affiche le plan et demande « oui » |
 | 4 | Garde la version en place dans `<dossier>/_versions-application/` (les 10 plus récentes) |
 | 5 | Copie le nouveau fichier dans le dossier partagé (copie à côté puis renommage : les postes ouverts ne voient jamais un fichier à moitié copié) |

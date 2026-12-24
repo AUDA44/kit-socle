@@ -6,7 +6,7 @@ Activé si le cadrage l'a choisi (D5), choix rappelé et confirmé à la livrais
 
 | # | Étape |
 |---|---|
-| 1 | Refuse si des modifications ne sont pas commitées ; contrôles complets (`check:lot`, sur une construction sans configuration) |
+| 1 | Refuse si des modifications ne sont pas commitées ; contrôles complets (`check:lot -- --forcer`, sur une construction sans configuration) |
 | 2 | Tests SQL de la migration (`npm run supabase:tester`) si PostgreSQL est disponible ; toujours lancés par le bouton GitHub |
 | 3 | Plan affiché, confirmation |
 | 4 | Construction de l'application avec la configuration Supabase (clé publique seulement) ; copie gardée dans `livraison/sites/` |

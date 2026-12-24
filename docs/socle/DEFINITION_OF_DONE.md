@@ -27,7 +27,7 @@ Une fonctionnalité livrée partiellement n'est pas terminée. Avant de cocher u
 ## Qualité
 - [ ] Règles `R-…` de la tâche citées dans au moins un test (`npm run tracabilite`) ; couverture de `domain/` ≥ 90 %
 - [ ] Essais ratés et contournements notés dans `plan/JOURNAL.md` ; ligne de fin de tâche avec « Skills : … » (skills réellement ouverts)
-- [ ] `npm run check:tache` vert à chaque tâche ; en fin de lot `npm run check:lot` vert et relecture indépendante sans constat bloquant ni majeur ouvert
+- [ ] Contrôles au bon moment (`docs/socle/TESTS.md`) : `npm run check:tache` vert à chaque tâche ; en fin de lot `npm run check:lot` vert et relecture indépendante sans constat bloquant ni majeur ouvert
 - [ ] Droits vérifiés au bon endroit selon la variante : interface (V1), API du serveur (V2), politiques RLS (V3)
 - [ ] Données sur des personnes : nécessaires à la finalité, déclarées dans `src/conformite.json`, jamais sensibles sans décision, couvertes par l'export du droit d'accès ; `npm run conformite` relancé si D6 ou D7 a changé (skill `conformite`)
 - [ ] Au moins un test E2E Playwright du parcours principal en `#/demo`, sans erreur console ; suite E2E existante toujours verte

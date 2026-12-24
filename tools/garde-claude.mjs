@@ -19,7 +19,7 @@ export const COMMANDES_INTERDITES = [
   [/^(rm|rmdir|del|rd|Remove-Item)\b/, 'suppression de fichiers'],
   // Lecture permise (cat, head, type…), toute autre commande qui vise la note est bloquée.
   [
-    /^(?!(cat|head|tail|type|Get-Content|ls|dir|rg|grep|findstr|Select-String|git (diff|log|show|status|restore))\s[^>]*$).*(controle-complet\.json|\.cache\/kit-socle)/,
+    /^(?!(cat|head|tail|type|Get-Content|ls|dir|rg|grep|findstr|Select-String|git (diff|log|show|status|restore))\s[^>]*$).*(controle-(complet|lot)\.json|\.cache\/kit-socle)/,
     'note du dernier contrôle complet (écrite seulement par npm run check:tache)',
   ],
   // Réglages de l'agent et du dépôt : lecture permise, écriture réservée à un humain.
@@ -228,6 +228,7 @@ function cibleDouteuse(mot, racine, base = racine) {
 }
 
 /** Chemin réel (liens symboliques suivis) : celui du plus proche dossier parent existant, plus la suite. */
+// `native` : rend aussi le nom long d'un nom court Windows (GARDE-~1.JSO → garde-fous.lock.json).
 export function vraiChemin(chemin) {
   let existant = chemin;
   const reste = [];
@@ -236,7 +237,7 @@ export function vraiChemin(chemin) {
     existant = dirname(existant);
   }
   try {
-    return resolve(realpathSync(existant), ...reste);
+    return resolve(realpathSync.native(existant), ...reste);
   } catch {
     return chemin;
   }

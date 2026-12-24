@@ -14,7 +14,7 @@
 // npm run conformite -- --verifier --fiche-rse → vérifie, puis réécrit la fiche RSE avec les dernières mesures (check:lot)
 // node tools/conformite.mjs --fiche-rse-seule  → réécrit seulement la fiche RSE (appelé par le test de sobriété)
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join } from 'node:path/posix'; // chemins avec « / » partout : ils sont comparés et écrits dans les documents, même sous Windows
 import { estPrincipal } from './principal.mjs';
 
 export const FICHIER_CONFIG = 'src/conformite.json';

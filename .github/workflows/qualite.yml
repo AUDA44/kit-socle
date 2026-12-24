@@ -7,6 +7,8 @@
 # v24.5 : une demande de fusion « garde-fous/… » (workflow « Valider les garde-fous ») ne change que la référence des
 # garde-fous : seul « garde-fous --strict » y tourne (1 min au lieu de 30) ; le code entier est contrôlé à l'envoi qui
 # suit la fusion.
+# v24.7 : si le même code (mêmes fichiers) vient de passer au vert ici, par exemple une fusion déjà contrôlée, seul
+# « garde-fous --strict » tourne. Les captures passent en premier dans check:lot : un écart sort en quelques minutes.
 name: Qualité
 on:
   push:
@@ -24,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read # lire les passages précédents (tools/ci-deja-vert.mjs)
     env:
       SEULEMENT_GARDE_FOUS: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'garde-fous/') }}
     steps:
@@ -35,12 +38,31 @@ jobs:
       - run: npm ci
       # Garde-fous sans tolérance : toute modification d'un contrôle doit avoir été validée par un humain.
       - run: node tools/garde-fous.mjs --strict
+      - name: Même code déjà contrôlé ?
+        id: deja
+        if: env.SEULEMENT_GARDE_FOUS != 'true' && github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/ci-deja-vert.mjs
+      # Même code : seules les failles publiées depuis peuvent changer le résultat.
+      - run: npm run audit
+        if: steps.deja.outputs.deja == 'oui'
       - run: npx playwright install --with-deps chromium
-        if: env.SEULEMENT_GARDE_FOUS != 'true'
-      - run: npm run check:lot
-        if: env.SEULEMENT_GARDE_FOUS != 'true'
+        if: env.SEULEMENT_GARDE_FOUS != 'true' && steps.deja.outputs.deja != 'oui'
+      # Nom lu par tools/ci-deja-vert.mjs : ne pas le changer sans l'outil.
+      - name: Contrôle complet
+        run: npm run check:lot
+        if: env.SEULEMENT_GARDE_FOUS != 'true' && steps.deja.outputs.deja != 'oui'
+      # Preuve pour les passages suivants (tools/ci-deja-vert.mjs) : l'arbre git qui vient d'être contrôlé en entier.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always() && env.SEULEMENT_GARDE_FOUS != 'true'
+        if: success() && env.SEULEMENT_GARDE_FOUS != 'true' && steps.deja.outputs.deja == 'non' && steps.deja.outputs.arbre != ''
+        with:
+          name: arbre-${{ steps.deja.outputs.arbre }}
+          path: reports/qualite.json
+          retention-days: 3
+          overwrite: true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && env.SEULEMENT_GARDE_FOUS != 'true' && steps.deja.outputs.deja != 'oui'
         with:
           name: qualite
           path: |

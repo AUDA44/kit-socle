@@ -43,7 +43,7 @@
     // la liste blanche ne les verrait pas. Confirmation demandée (un message de commit comme "F03-corr : …" n'est pas concerné).
     "/(^|\\s)[\"']+-|(^|\\s)-[^\\s\"']*[\"']|''|\"\"|\\\\/": false,
     // Toujours confirmée : écriture de la note du dernier contrôle complet (seul tools/verification-tache.mjs l'écrit)
-    "/controle-complet\\.json/": false,
+    "/controle-(complet|lot)\\.json/": false,
     "/\\bcore\\.hooksPath\\b/i": false,
     "/^git commit\\b.*\\s-[a-zA-Z]*n[a-zA-Z]*\\b/": false,
     "/^git (config|reset --hard|clean|update-ref|filter-branch|rebase)\\b/": false,

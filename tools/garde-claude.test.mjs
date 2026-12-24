@@ -150,6 +150,9 @@ describe('hook Claude Code', () => {
       "node -e \"require('fs').writeFileSync('node_modules/.cache/kit-socle/controle-complet.json','{}')\"",
     ])
       expect(bash(c), c).toMatch(/note du dernier contrôle complet/);
+    expect(ecrire('/projet/node_modules/.cache/kit-socle/controle-lot.json')).toMatch(/réservé/); // v24.7
+    expect(bash('cd node_modules/.cache && cp /tmp/x kit-socle/controle-lot.json')).not.toBeNull();
+    expect(bash('cat node_modules/.cache/kit-socle/controle-lot.json')).toBeNull();
     expect(bash('cat node_modules/.cache/kit-socle/controle-complet.json')).toBeNull(); // lecture permise
     expect(bash('cat a.json > node_modules/.cache/kit-socle/controle-complet.json')).not.toBeNull();
     expect(bash('npm run check:tache')).toBeNull();

@@ -13,8 +13,18 @@ describe('minutes de la CI (v24.5)', () => {
       /SEULEMENT_GARDE_FOUS: \$\{\{ github\.event_name == 'pull_request' && startsWith\(github\.head_ref, 'garde-fous\/'\) \}\}/,
     );
     expect(yml).toMatch(/- run: node tools\/garde-fous\.mjs --strict\n/); // toujours, sans condition
-    expect(yml).toMatch(/- run: npm run check:lot\n\s+if: env\.SEULEMENT_GARDE_FOUS != 'true'/);
+    expect(yml).toMatch(
+      /- name: Contrôle complet\n\s+run: npm run check:lot\n\s+if: env\.SEULEMENT_GARDE_FOUS != 'true' && steps\.deja\.outputs\.deja != 'oui'/,
+    );
     expect(yml).toMatch(/push:\n\s+branches-ignore: \['dependabot\/\*\*'\]\n\s+pull_request:/);
+  });
+  it('même code déjà vert (v24.7) : garde-fous d’abord, sans condition, puis la question, puis le contrôle', () => {
+    const yml = lire('.github/workflows/qualite.yml');
+    const rang = (t) => yml.indexOf(t);
+    expect(rang('node tools/garde-fous.mjs --strict')).toBeLessThan(rang('node tools/ci-deja-vert.mjs'));
+    expect(rang('node tools/ci-deja-vert.mjs')).toBeLessThan(rang('- name: Contrôle complet'));
+    expect(yml).toMatch(/actions: read/);
+    expect(yml).not.toMatch(/: write/);
   });
   it('Dependabot : mensuel, groupé, peu de demandes ouvertes', () => {
     const yml = lire('.github/dependabot.yml');

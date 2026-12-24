@@ -49,7 +49,10 @@ describe('choix de la vérification', () => {
       'index.html',
       'tools/csp.mjs',
       'deploiement/serveur.sh',
-      'tests/e2e/clients.spec.ts',
+      'tests/e2e/smoke.spec.ts',
+      'tests/e2e/lot/a11y.lot.spec.ts',
+      'tests/e2e/perf/performance.perf.spec.ts',
+      'tests/e2e/outils/connexion.ts',
       'tests/fakes/fauxSupabase.ts',
       'src/modules/index.ts',
       '.github/workflows/qualite.yml',
@@ -303,6 +306,28 @@ describe('dans un vrai dépôt git', () => {
     ecrire(racine, 'src/modules/clients/ui/Nouveau.tsx');
     expect(principal({ racine, lancer: (_r, s) => (lances.push(s), 0), journal: silence })).toBe(0);
     expect(lances).toEqual(['check:all', 'check:all', 'check:rapide']);
+  });
+
+  it('parcours modifié (v24.7) : vérification rapide, puis ce parcours ; supprimé : contrôle complet', () => {
+    const { racine } = depot();
+    const silence = () => {};
+    ecrire(racine, 'tests/e2e/clients.spec.ts', 'un');
+    expect(principal({ racine, args: ['--complet'], lancer: () => 0, journal: silence })).toBe(0);
+    ecrire(racine, 'tests/e2e/clients.spec.ts', 'deux');
+    const lances = [];
+    const options = {
+      racine,
+      journal: silence,
+      lancer: (_r, s) => (lances.push(s), 0),
+      lancerE2e: (_r, p) => (lances.push(p), 0),
+    };
+    expect(principal(options)).toBe(0);
+    expect(lances).toEqual(['check:rapide', ['tests/e2e/clients.spec.ts']]);
+    expect(principal({ ...options, lancerE2e: () => 1 })).toBe(1); // parcours rouge : tâche rouge
+    lances.length = 0;
+    rmSync(join(racine, 'tests/e2e/clients.spec.ts'));
+    expect(principal(options)).toBe(0);
+    expect(lances).toEqual(['check:all']);
   });
 
   it('principal : --couverture (check:lot) mesure la couverture pendant le contrôle complet, une seule fois', () => {

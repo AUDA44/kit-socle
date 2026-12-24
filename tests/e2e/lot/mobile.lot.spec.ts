@@ -207,6 +207,7 @@ for (const format of FORMATS) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await ouvrirAvecApparence(page, 'classique', 'clair');
       const routes = await routesDeLApplication(page);
+      test.setTimeout(60_000 + routes.length * 4_000); // proportionnelle au nombre d'écrans (v24.7)
       const ecrans: { route: string; mesure: Mesure }[] = [];
       for (const route of routes) {
         await page.evaluate((r) => (window.location.hash = r), route);

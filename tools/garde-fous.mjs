@@ -173,7 +173,7 @@ export function verifier(racine, { strict = false } = {}) {
 
 const DOSSIERS_IGNORES = new Set(['node_modules', '.git', 'dist', 'coverage', 'reports', 'test-results', 'playwright-report', 'variantes']);
 const MOTS_DE_CONTOURNEMENT =
-  /GARDE_FOUS_(VALIDE|HORS_TERMINAL)|--valider|validation-garde-fous|garde-validation|garde-fous\.lock|GITHUB_ACTIONS|scripts\/deployer|tools\/deploiement|hooksPath|--no-verify|controle-complet/i;
+  /GARDE_FOUS_(VALIDE|HORS_TERMINAL)|--valider|validation-garde-fous|garde-validation|garde-fous\.lock|GITHUB_ACTIONS|scripts\/deployer|tools\/deploiement|hooksPath|--no-verify|controle-complet|controle-lot\.json/i;
 
 /**
  * Code du projet (hors fichiers protégés) qui cite un mécanisme de contournement : un test écrit par l'agent pourrait,

@@ -105,7 +105,11 @@ describe('déploiement · commun', () => {
     const faits = [];
     const o = outils();
     expect(await deployer({ cible: cibleFactice(faits), options: normal, env, outils: o })).toBe(0);
-    expect(o.commandes).toEqual(['node tools/garde-fous.mjs --strict', 'node tools/conformite.mjs --strict', 'npm run check:lot']);
+    expect(o.commandes).toEqual([
+      'node tools/garde-fous.mjs --strict',
+      'node tools/conformite.mjs --strict',
+      'npm run check:lot -- --forcer',
+    ]);
     expect(faits).toEqual(['1', '2']);
     expect(o.journalLignes).toEqual(['2026-11-06T13:07:00.000Z OK abc1234 factice → /partage']);
   });
@@ -117,7 +121,7 @@ describe('déploiement · commun', () => {
     expect(o.commandes).toEqual([
       'node tools/garde-fous.mjs --strict',
       'node tools/conformite.mjs --strict',
-      'npm run check:lot',
+      'npm run check:lot -- --forcer',
       'npm run build',
     ]);
     expect(faits).toEqual(['1', '2']);

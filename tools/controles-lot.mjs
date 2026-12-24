@@ -23,7 +23,7 @@ const lancer = (commande) => execSync(commande, { stdio: 'inherit' });
 
 if (performance === 'lot' || (moment === 'finition' && performance !== 'jamais')) {
   console.log("[controles] Performance à l'exécution…");
-  lancer('npx playwright test --project=perf');
+  lancer('npx playwright test --project=perf --workers=1');
 } else console.log(`[controles] Performance : « ${performance} » (npm run perf pour la lancer).`);
 
 if (mutation === 'lot' || (moment === 'finition' && mutation === 'finition')) {

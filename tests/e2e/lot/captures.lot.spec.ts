@@ -45,7 +45,10 @@ for (const c of CAPTURES) {
 // Un écran par route déclarée par les modules (window.__ROUTES__), en thème Classique clair.
 test('Captures : tous les écrans', async ({ page }, info) => {
   await ouvrirAvecApparence(page, 'classique', 'clair');
-  for (const route of await routesDeLApplication(page)) {
+  const routes = await routesDeLApplication(page);
+  // Limite proportionnelle au nombre d'écrans (v24.7) : fixe, elle finissait dépassée sur une grande application.
+  test.setTimeout(60_000 + routes.length * 6_000);
+  for (const route of routes) {
     if (route === '#/') continue; // déjà couvert ci-dessus
     await page.evaluate((r) => (window.location.hash = r), route);
     await page.waitForTimeout(200);

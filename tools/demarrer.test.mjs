@@ -194,9 +194,9 @@ describe('installation par un agent (v24.6)', () => {
     };
     it('déjà à la racine, ou sans dépôt : rien à faire', () => {
       const d = dossier();
-      expect(placeDuKit(d)).toEqual({ racine: realpathSync(d) });
+      expect(placeDuKit(d)).toEqual({ racine: realpathSync.native(d) });
       const libre = mkdtempSync(join(tmpdir(), 'sans depot '));
-      expect(placeDuKit(libre, { git: null })).toEqual({ racine: realpathSync(libre) });
+      expect(placeDuKit(libre, { git: null })).toEqual({ racine: realpathSync.native(libre) });
       rmSync(d, { recursive: true, force: true });
     });
     it('dézippé dans un sous-dossier d’un dépôt cloné (README de GitHub) : remonté à la racine', () => {
@@ -207,7 +207,7 @@ describe('installation par un agent (v24.6)', () => {
       for (const f of ['README.md', 'package.json', 'garde-fous.lock.json']) writeFileSync(join(sous, f), '{}');
       execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'add', 'README.md'], { cwd: d });
       execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init'], { cwd: d });
-      expect(placeDuKit(sous)).toEqual({ remonter: { depuis: realpathSync(sous), vers: realpathSync(d) } });
+      expect(placeDuKit(sous)).toEqual({ remonter: { depuis: realpathSync.native(sous), vers: realpathSync.native(d) } });
       // README modifié localement : protégé, pas écrasé.
       writeFileSync(join(d, 'README.md'), '# app modifiée\n');
       expect(placeDuKit(sous).refus).toMatch(/README\.md/);

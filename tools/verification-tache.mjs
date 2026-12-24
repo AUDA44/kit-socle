@@ -21,6 +21,8 @@ import { estPrincipal } from './principal.mjs';
 export const CADENCE = 5;
 export const SEUIL_FICHIERS = 20;
 export const FICHIER_NOTE = join('node_modules', '.cache', 'kit-socle', 'controle-complet.json');
+/** Note du contrôle de lot (tools/controle-lot.mjs), effacée ici dès qu'un contrôle échoue (v24.7). */
+export const NOTE_LOT = join('node_modules', '.cache', 'kit-socle', 'controle-lot.json');
 const OPTIONS = ['--complet', '--couverture'];
 export const RESUME_COUVERTURE = join('coverage', 'coverage-summary.json');
 
@@ -38,7 +40,8 @@ export const ZONES_SENSIBLES = [
   ],
   [/^(tools|scripts|deploiement)\//, 'outils, scripts ou déploiement'],
   [/^\.(github|claude|vscode|devcontainer)\//, 'consignes, listes blanches, CI ou conteneur'],
-  [/^tests\//, 'tests partagés : scénarios E2E, doublures'],
+  // Un parcours de l'application (tests/e2e/<nom>.spec.ts) n'est pas ici : il est lancé lui-même (v24.7, voir parcoursTouches).
+  [/^tests\/(?!e2e\/(?!(?:smoke|rgpd|serveur|supabase)\.)[^/]+\.spec\.ts$)/, 'tests partagés : parcours du socle, tests de lot, doublures'],
   [/^src\/(main\.tsx|testSetup\.ts|modules\/index\.ts)$/, 'point d’entrée ou registre des modules'],
 ];
 
@@ -107,6 +110,9 @@ export function estProtege(chemin) {
   });
 }
 
+/** Parcours de l'application modifiés : lancés tels quels après la vérification rapide (v24.7), au lieu de tout relancer. */
+export const parcoursTouches = (fichiers) => fichiers.filter((f) => /^tests\/e2e\/[^/]+\.spec\.ts$/.test(f));
+
 /** Raisons de risque pour une liste de fichiers modifiés (vide = tâche ordinaire). */
 export function evaluerRisque(fichiers) {
   const raisons = [];
@@ -127,10 +133,13 @@ export function evaluerRisque(fichiers) {
  * Décision : { complet, raisons }.
  * etat = { fichiers, commitsDepuisComplet } ; fichiers ou commitsDepuisComplet à null = état incertain → complet.
  */
-export function decider({ fichiers, commitsDepuisComplet, force = false, incertitude = null }) {
+export function decider({ fichiers, commitsDepuisComplet, force = false, incertitude = null, existe = () => true }) {
   if (force) return { complet: true, raisons: ['vérification complète demandée (--complet)'] };
   if (incertitude) return { complet: true, raisons: [incertitude] };
   const raisons = evaluerRisque(fichiers ?? []);
+  // Un parcours supprimé ne peut plus être lancé : seul le contrôle complet dit ce qu'il ne couvre plus.
+  const retires = parcoursTouches(fichiers ?? []).filter((f) => !existe(f));
+  if (retires.length) raisons.push(`parcours supprimé : ${retires.join(', ')}`);
   if (commitsDepuisComplet >= CADENCE)
     raisons.push(`${commitsDepuisComplet} commits depuis le dernier contrôle complet (cadence : ${CADENCE})`);
   return { complet: raisons.length > 0, raisons };
@@ -252,12 +261,23 @@ const lancerTestsDepuis = (racine, commit) => {
   return resultat.status ?? 1;
 };
 
+/** Construit l'application puis lance seulement ces parcours (sans shell : les noms de fichiers restent des arguments). */
+const lancerParcours = (racine, parcours) => {
+  const code = lancerNpm(racine, 'build');
+  if (code !== 0) return code;
+  const cli = join(racine, 'node_modules', '@playwright', 'test', 'cli.js');
+  // Playwright lit ces arguments comme des expressions régulières : les points sont neutralisés.
+  const motifs = parcours.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return spawnSync(process.execPath, [cli, 'test', '--project=chromium', ...motifs], { cwd: racine, stdio: 'inherit' }).status ?? 1;
+};
+
 /** Point d'entrée (injectable pour les tests) : renvoie le code de sortie. */
 export function principal({
   racine = process.cwd(),
   args = [],
   lancer = lancerNpm,
   lancerTests = lancerTestsDepuis,
+  lancerE2e = lancerParcours,
   journal = console.log,
 } = {}) {
   const inconnues = args.filter((a) => !OPTIONS.includes(a));
@@ -267,10 +287,15 @@ export function principal({
   }
   const force = args.includes('--complet');
   const etatGit = force ? {} : etatDepuisControleComplet(racine);
-  const { complet, raisons } = decider({ ...etatGit, force });
+  const { complet, raisons } = decider({ ...etatGit, force, existe: (f) => existsSync(join(racine, f)) });
+  const parcours = complet ? [] : parcoursTouches(etatGit.fichiers ?? []);
   journal(`[check:tache] Vérification ${complet ? 'COMPLÈTE (check:all)' : 'rapide (check:rapide)'}.`);
   for (const r of raisons) journal(`  - ${r}`);
-  if (!complet) journal('  Tâche ordinaire : tests liés aux fichiers modifiés. Ajoutez « npm run e2e » si un parcours écran a changé.');
+  if (!complet)
+    journal(
+      '  Tâche ordinaire : tests liés aux fichiers modifiés. Ajoutez « npm run e2e » si un écran a changé sans que son parcours de test change.',
+    );
+  if (parcours.length) journal(`  Puis les parcours modifiés : ${parcours.join(', ')}.`);
   const etat = complet ? releverEtat(racine) : null;
   // --couverture (v24.1, fin de lot) : les tests unitaires du contrôle complet mesurent aussi la couverture du domaine,
   // au lieu d'être relancés une seconde fois par « npm run couverture » (≈ 7 min de moins par check:lot sur GitHub).
@@ -296,6 +321,9 @@ export function principal({
     journal(`  Tests des fichiers modifiés par les ${etatGit.commitsDepuisComplet} commit(s) depuis le dernier contrôle complet.`);
     code = lancerTests(racine, note.commit);
   }
+  if (code === 0 && parcours.length) code = lancerE2e(racine, parcours);
+  // Un rouge annule toute preuve antérieure : check:lot ne peut pas reprendre un ancien vert.
+  if (code !== 0) rmSync(join(racine, NOTE_LOT), { force: true });
   return code;
 }
 

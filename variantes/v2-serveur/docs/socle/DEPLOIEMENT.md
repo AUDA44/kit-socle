@@ -17,7 +17,7 @@ Installation du service, une fois, par l'administrateur de la machine : `deploie
 
 | # | Étape |
 |---|---|
-| 1 | Refuse si des modifications ne sont pas commitées ; contrôles complets (`check:lot`) |
+| 1 | Refuse si des modifications ne sont pas commitées ; contrôles complets (`check:lot -- --forcer`) |
 | 2 | Plan affiché, confirmation « oui » |
 | 3 | Paquet `livraison/serveur-<date>-<commit>.tar.gz` (application construite, serveur, scripts) |
 | 4 | Dépôt dans `<racine>/arrivee/` (SSH ou partage réseau) |
