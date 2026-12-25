@@ -3,10 +3,12 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { ouvrirAvecApparence } from './app';
 import { routesDeLApplication } from './routes';
-import { THEMES as REGISTRE_THEMES } from '../../../src/core/themes/registre';
+import { tousLesThemes } from './themes';
+import { THEME_PAR_DEFAUT, THEMES as REGISTRE_THEMES } from '../../../src/core/themes/registre';
 
 // Contrôle d'accessibilité de fin de lot : aucune violation serious/critical (WCAG 2.2 A et AA, règles automatiques d'axe-core).
-// Couverture : accueil dans chaque thème du registre (hors thèmes dynamiques), clair et sombre ; tous les écrans dans deux thèmes ;
+// Couverture : accueil en clair et en sombre dans le thème par défaut, classique et glassy, ou dans chaque thème du registre (hors
+// thèmes dynamiques) en finition, sur GitHub ou si un thème change (themes.ts) ; tous les écrans dans deux thèmes ;
 // états ouverts : palette de commandes, fenêtre « Changer le mot de passe » vide puis en erreur.
 // Toutes les violations (y compris moderate/minor, non bloquantes) sont écrites dans reports/accessibilite/
 // pour le rapport qualité (tools/rapport-qualite.mjs).
@@ -31,7 +33,8 @@ function consigner(nom: string, ecrans: number, violations: { route: string; v: 
 /** WCAG 2.2 niveaux A et AA (exigence Orange et dernière version du W3C) : toutes les règles axe-core de ces niveaux. */
 const NORMES_WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 /** Thèmes du registre (socle et catalogue), hors thèmes dynamiques (heure, météo) qui reprennent les variantes des autres. */
-const THEMES = REGISTRE_THEMES.filter((t) => !t.dynamique).map((t) => t.id);
+const TOUS = REGISTRE_THEMES.filter((t) => !t.dynamique).map((t) => t.id);
+const THEMES = tousLesThemes() ? TOUS : TOUS.filter((id) => [THEME_PAR_DEFAUT, 'classique', 'glassy'].includes(id));
 
 for (const theme of THEMES) {
   for (const mode of ['clair', 'sombre'] as const) {

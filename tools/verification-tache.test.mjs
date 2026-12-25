@@ -15,6 +15,7 @@ import {
   etatDepuisControleComplet,
   evaluerRisque,
   principal,
+  rapideStandard,
 } from './verification-tache.mjs';
 
 describe('choix de la vérification', () => {
@@ -204,8 +205,21 @@ describe('dans un vrai dépôt git', () => {
     expect(decider(etat).complet).toBe(true);
   });
 
+  it('check:rapide adapté par l’application : son étape ajoutée continue de tourner (v24.8)', () => {
+    const { racine } = depot();
+    const scripts = (rapide) => ecrire(racine, 'package.json', JSON.stringify({ scripts: { 'check:rapide': rapide } }));
+    scripts('npm run check:statique && vitest run --changed HEAD');
+    expect(rapideStandard(racine)).toBe(true);
+    scripts('npm run check:statique && node mon-controle.mjs && vitest run --changed HEAD');
+    expect(rapideStandard(racine)).toBe(false);
+    expect(rapideStandard(join(racine, 'absent'))).toBe(false);
+    const pkg = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'));
+    expect(pkg.scripts['check:rapide']).toBe('npm run check:statique && vitest run --changed HEAD');
+  });
+
   it('vérifié puis commité : la tâche suivante, ordinaire, est rapide (un seul contrôle complet)', () => {
     const { racine } = depot();
+    ecrire(racine, 'package.json', JSON.stringify({ scripts: { 'check:rapide': 'npm run check:statique && vitest run --changed HEAD' } }));
     const silence = () => {};
     const lances = [];
     const lancer = (_r, s) => (lances.push(s), 0);
@@ -220,9 +234,9 @@ describe('dans un vrai dépôt git', () => {
     // Tâche ordinaire suivante.
     ecrire(racine, 'src/modules/clients/ui/Autre.tsx');
     principal({ racine, lancer, lancerTests, journal: silence });
-    // Rapide, complété par les tests des fichiers des commits faits depuis le contrôle complet (S01).
+    // Rapide : une seule série de tests, depuis le contrôle complet (commit S01 et fichiers non commités).
     const verifie = JSON.parse(readFileSync(join(racine, FICHIER_NOTE), 'utf8')).commit.slice(0, 7);
-    expect(lances).toEqual(['check:all', 'check:all', 'check:rapide', `tests depuis ${verifie}`]);
+    expect(lances).toEqual(['check:all', 'check:all', 'check:statique', `tests depuis ${verifie}`]);
     // Un fichier sensible modifié APRÈS le contrôle redevient dû.
     ecrire(racine, 'src/core/base.ts', 'export const v = 5;\n');
     principal({ racine, lancer, lancerTests, journal: silence });

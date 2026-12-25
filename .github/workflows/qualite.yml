@@ -1,18 +1,18 @@
-# Contrôle qualité complet (équivaut à `npm run check:lot`) à chaque push et chaque pull request, garde-fous compris.
-# v24.1 : les branches de Dependabot ne sont contrôlées qu'une fois (par leur pull request), et le push et la pull request
-# d'une même branche partagent un groupe : le passage devenu obsolète est annulé, un seul va au bout.
+# Contrôle qualité complet (équivaut à `npm run check:lot`), garde-fous compris, sur chaque demande de fusion, sur chaque envoi
+# vers main et à la demande (onglet Actions, « Run workflow »). v24.8 : une autre branche n'est contrôlée qu'à partir de sa
+# demande de fusion. Un nouvel envoi sur la même demande annule le passage devenu obsolète.
 # Captures : les références Linux (tests/e2e/__captures__/**-linux.png) se créent ICI, jamais sur un poste ni dans une
 # session cloud (un autre Chrome change les pixels). Tant qu'elles ne sont pas committées, chaque passage les crée sans
 # comparer ; les télécharger depuis l'artefact « qualite » puis les committer.
 # v24.5 : une demande de fusion « garde-fous/… » (workflow « Valider les garde-fous ») ne change que la référence des
-# garde-fous : seul « garde-fous --strict » y tourne (1 min au lieu de 30) ; le code entier est contrôlé à l'envoi qui
+# garde-fous (vérifié fichier par fichier) : seul « garde-fous --strict » y tourne (1 min au lieu de 30) ; le code entier est contrôlé à l'envoi qui
 # suit la fusion.
 # v24.7 : si le même code (mêmes fichiers) vient de passer au vert ici, par exemple une fusion déjà contrôlée, seul
 # « garde-fous --strict » tourne. Les captures passent en premier dans check:lot : un écart sort en quelques minutes.
 name: Qualité
 on:
   push:
-    branches-ignore: ['dependabot/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 concurrency:
@@ -27,10 +27,18 @@ jobs:
     permissions:
       contents: read
       actions: read # lire les passages précédents (tools/ci-deja-vert.mjs)
-    env:
-      SEULEMENT_GARDE_FOUS: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'garde-fous/') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2 # la demande de fusion et sa base, pour lire ce qu'elle change
+      # Le nom de la branche ne suffit pas (v24.8) : la demande ne doit changer que la référence des garde-fous.
+      - name: Demande de garde-fous seule ?
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [[ "$GITHUB_HEAD_REF" == garde-fous/* ]] \
+            && FICHIERS="$(git diff --name-only HEAD^1 HEAD)" \
+            && ! grep -qvxE 'garde-fous\.lock\.json|plan/GARDE-FOUS\.md' <<< "$FICHIERS"; then
+            echo 'SEULEMENT_GARDE_FOUS=true' >> "$GITHUB_ENV"
+          fi
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22

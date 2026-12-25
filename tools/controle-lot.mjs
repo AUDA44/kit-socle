@@ -116,7 +116,8 @@ function lireNote(racine) {
 }
 
 /** Les commandes sont des constantes de ce fichier : aucun texte extérieur ne passe par le shell. */
-const lancerCommande = (racine, commande) => spawnSync(commande, { cwd: racine, stdio: 'inherit', shell: true }).status ?? 1;
+const lancerCommande = (racine, commande, env = {}) =>
+  spawnSync(commande, { cwd: racine, stdio: 'inherit', shell: true, env: { ...process.env, ...env } }).status ?? 1;
 
 export function principal({
   racine = process.cwd(),
@@ -144,8 +145,10 @@ export function principal({
   const chemin = join(racine, NOTE_LOT);
   if (!reprise) rmSync(chemin, { force: true });
   journal(`[check:lot] ${reprise ? 'Résultat REPRIS' : 'Contrôle ENTIER'} : ${raison}.`);
+  // Contrôle demandé en entier (déploiement, doute, Actions coupé) : accueil dans chaque thème aussi (tests/e2e/lot/themes.ts).
+  const env = args.includes('--forcer') ? { KIT_TOUS_THEMES: '1' } : {};
   for (const etape of reprise ? ETAPES_REPRISE : ci ? ETAPES_CI : ETAPES_LOT) {
-    const code = lancer(racine, etape);
+    const code = lancer(racine, etape, env);
     if (code !== 0) {
       rmSync(chemin, { force: true });
       console.error(`[check:lot] ROUGE : « ${etape} » en échec.`);

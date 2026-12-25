@@ -46,7 +46,7 @@ Fonctions déjà prêtes (ne pas les recoder) :
 
 ## 3. Accessibilité (RGAA)
 
-Contrôles automatiques à chaque fin de lot : axe-core WCAG 2.2 A et AA sur les écrans déclarés par les modules (onglets compris) en deux thèmes, l'accueil dans tous les thèmes, et les états ouverts (palette, fenêtre, formulaire en erreur) ; navigation au clavier (`tests/e2e/lot/clavier.lot.spec.ts` : lien d'évitement en premier, focus visible d'au moins 3:1, aucun piège, aucun tabindex positif, couleurs forcées). Ils couvrent une partie seulement du RGAA. Pour tout écran nouveau ou modifié :
+Contrôles automatiques à chaque fin de lot : axe-core WCAG 2.2 A et AA sur les écrans déclarés par les modules (onglets compris) en deux thèmes, l'accueil dans les thèmes principaux (dans tous en finition, sur GitHub ou quand un thème change), et les états ouverts (palette, fenêtre, formulaire en erreur) ; navigation au clavier (`tests/e2e/lot/clavier.lot.spec.ts` : lien d'évitement en premier, focus visible d'au moins 3:1, aucun piège, aucun tabindex positif, couleurs forcées). Ils couvrent une partie seulement du RGAA. Pour tout écran nouveau ou modifié :
 
 - composants du socle (déjà accessibles) plutôt que des éléments faits main ;
 - information jamais donnée par la couleur seule (statut = libellé + couleur) ;

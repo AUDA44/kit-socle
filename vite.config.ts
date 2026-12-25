@@ -1,13 +1,22 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath, URL } from 'node:url';
+import { testsDeDuree } from './tools/tests-de-duree.mjs';
 
 // Tests en parallèle (v24.7) : par défaut, Vitest laisse un cœur libre et n'en utilise donc qu'un sur une machine à deux cœurs
 // (GitHub, sessions cloud). KIT_COEURS=1 revient à un seul (poste chargé, test instable à étudier).
 const COEURS = Number(process.env.KIT_COEURS) || (availableParallelism() < 2 ? 1 : Math.max(2, availableParallelism() - 1));
+
+// Tests qui mesurent une durée (v24.8) : après tous les autres et un par un, sinon la mesure dépend de ce qui tourne à côté.
+const DUREES = testsDeDuree(fileURLToPath(new URL('.', import.meta.url)));
+const projetDeDuree = (name: string, environment: 'node' | 'jsdom', motif: RegExp, groupOrder: number) => {
+  const include = DUREES.filter((f) => motif.test(f));
+  return include.length ? [{ extends: true as const, test: { name, environment, include, maxWorkers: 1, sequence: { groupOrder } } }] : [];
+};
 
 // L'application est livrée en UN seul fichier HTML ouvert en file:// depuis un dossier partagé.
 // Tout (JS, CSS, polices, images) doit être inliné : aucun fetch de ressource locale.
@@ -40,9 +49,20 @@ export default defineConfig({
           name: 'logique',
           environment: 'node',
           include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'tools/**/*.test.mjs'],
+          exclude: [...configDefaults.exclude, ...DUREES],
         },
       },
-      { extends: true, test: { name: 'ecrans', environment: 'jsdom', include: ['src/**/*.test.tsx'] } },
+      {
+        extends: true,
+        test: {
+          name: 'ecrans',
+          environment: 'jsdom',
+          include: ['src/**/*.test.tsx'],
+          exclude: [...configDefaults.exclude, ...DUREES],
+        },
+      },
+      ...projetDeDuree('durees-logique', 'node', /\.ts$/, 1),
+      ...projetDeDuree('durees-ecrans', 'jsdom', /\.tsx$/, 2),
     ],
     globals: false,
     maxWorkers: COEURS,

@@ -18,7 +18,7 @@ Livraison en V2 ou V3 : dites « déploie » ; l'IA lance `npm run deployer:gith
 
 ### Si GitHub Actions est désactivé sur votre dépôt (v24.6)
 
-Certaines organisations désactivent ou restreignent GitHub Actions. Le contrôle « Qualité » ne tourne alors pas : GitHub peut l'afficher en rouge, mais ce n'est pas un défaut de votre application. `npm run ci:etat` (ou l'agent) l'affiche comme **« non exécuté »**. Dans ce cas : la référence est le contrôle local `npm run check:lot`, lancé par l'agent en fin de lot ; les garde-fous se valident dans le chat (phrase avec le code du résumé) ou au terminal, pas par GitHub ; demandez à l'administrateur de l'organisation d'autoriser Actions pour retrouver le contrôle à chaque envoi.
+Certaines organisations désactivent ou restreignent GitHub Actions. Le contrôle « Qualité » ne tourne alors pas : GitHub peut l'afficher en rouge, mais ce n'est pas un défaut de votre application. `npm run ci:etat` (ou l'agent) l'affiche comme **« non exécuté »**. Dans ce cas : la référence est le contrôle local `npm run check:lot`, lancé par l'agent en fin de lot ; les garde-fous se valident dans le chat (phrase avec le code du résumé) ou au terminal, pas par GitHub ; demandez à l'administrateur de l'organisation d'autoriser Actions pour retrouver le contrôle à chaque demande de fusion.
 
 ## 0. Pourquoi utiliser ce socle
 

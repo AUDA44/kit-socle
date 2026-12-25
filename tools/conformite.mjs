@@ -47,8 +47,41 @@ export function erreursConfig(c) {
   e.push(mois(k.journalMois, 'conservation.journalMois'), mois(k.comptesInactifsMois, 'conservation.comptesInactifsMois'));
   const p = c.contacts ?? {};
   for (const champ of ['responsableTraitement', 'dpo', 'referentAccessibilite']) e.push(texte(p[champ], `contacts.${champ}`));
+  if (c.servicesExternes !== undefined) {
+    if (!Array.isArray(c.servicesExternes)) e.push('servicesExternes : liste attendue (champ facultatif)');
+    else
+      c.servicesExternes.forEach((s, i) => {
+        if (!s || typeof s !== 'object') return e.push(`servicesExternes[${i}] : objet attendu`);
+        for (const champ of CHAMPS_SERVICE) e.push(texte(s[champ], `servicesExternes[${i}].${champ}`));
+      });
+  }
   return e.filter(Boolean);
 }
+
+/**
+ * Champ facultatif « servicesExternes » de src/conformite.json : destinataires et sous-traitants hors de l'entreprise
+ * (ex. fournisseur d'IA appelé depuis le navigateur). Absent ou vide : documents inchangés (aucun service externe).
+ *   nom        service et adresse contactée
+ *   role       qualité (sous-traitant, destinataire) et usage
+ *   donnees    données transmises
+ *   condition  quand le service est contacté (activation, action de l'utilisateur)
+ *   transfert  localisation et transfert hors de l'Union européenne
+ *   garanties  contrat, clauses, durée de conservation chez le fournisseur
+ */
+export const CHAMPS_SERVICE = ['nom', 'role', 'donnees', 'condition', 'transfert', 'garanties'];
+/** Texte saisi à la main, repris dans plusieurs documents : ni saut de ligne, ni balise. */
+const sansBalise = (v) =>
+  typeof v === 'string'
+    ? v
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\s*\n\s*/g, ' ')
+    : v;
+const servicesDe = (c) =>
+  (Array.isArray(c.servicesExternes) ? c.servicesExternes : []).map((s) =>
+    Object.fromEntries(Object.entries(s ?? {}).map(([k, v]) => [k, sansBalise(v)])),
+  );
 
 const aConfirmer = (v) => typeof v === 'string' && v.toLowerCase().includes('à confirmer');
 
@@ -61,6 +94,7 @@ export function champsAConfirmer(c) {
     ['contacts.dpo', c.contacts.dpo],
     ['contacts.referentAccessibilite', c.contacts.referentAccessibilite],
     ...c.donneesPersonnelles.categories.map((v, i) => [`donneesPersonnelles.categories[${i}]`, v]),
+    ...servicesDe(c).flatMap((s, i) => CHAMPS_SERVICE.map((k) => [`servicesExternes[${i}].${k}`, s[k]])),
   ];
   return champs.filter(([, v]) => aConfirmer(v)).map(([chemin]) => chemin);
 }
@@ -86,6 +120,9 @@ const HEBERGEMENT = {
     destinataires:
       'Toute personne qui a accès au dossier partagé (droits réseau, à restreindre par la DSI) ; dans l’application, selon le rôle et les projets',
     tiers: 'Aucun service tiers, aucun traceur (politique de sécurité du contenu, CSP)',
+    lieuAvecServices: 'Dossier partagé du réseau de l’entreprise (fichiers JSON) ; aucun serveur.',
+    transfertInterne: 'Données de l’application : aucun, elles restent sur le réseau de l’entreprise.',
+    tiersAvecServices: 'Aucun traceur ; connexions limitées par la politique de sécurité du contenu (CSP) aux seuls services externes',
     sauvegardes: 'Sauvegarde du partage réseau par la DSI (hors application).',
   },
   V2: {
@@ -99,6 +136,9 @@ const HEBERGEMENT = {
     destinataires:
       'Tout utilisateur connecté peut lire les données de l’application ; les écritures dépendent du rôle et du projet ; administrateurs',
     tiers: 'Aucun service tiers, aucun traceur (politique de sécurité du contenu, CSP) ; seul le serveur interne est contacté',
+    transfertInterne: 'Données de l’application : aucun, elles restent sur le serveur interne.',
+    tiersAvecServices:
+      'Aucun traceur ; connexions limitées par la politique de sécurité du contenu (CSP) au serveur interne et aux seuls services externes',
     sauvegardes: 'Copie quotidienne de la base, les 14 dernières conservées (SAUVEGARDES_CONSERVEES).',
   },
   V3: {
@@ -111,9 +151,27 @@ const HEBERGEMENT = {
     ],
     destinataires: 'Utilisateurs selon leur rôle et leurs projets (vérifié par la base) ; administrateurs ; sous-traitants d’hébergement',
     tiers: 'Seuls Supabase et l’hébergeur du site sont contactés (politique de sécurité du contenu, CSP) ; aucun traceur',
+    tiersAvecServices:
+      'Aucun traceur ; connexions limitées par la politique de sécurité du contenu (CSP) à Supabase, à l’hébergeur du site et aux seuls services externes',
     sauvegardes: 'Sauvegardes du projet Supabase selon l’offre souscrite (à préciser).',
   },
 };
+
+/** Hébergement, transferts, destinataires et services tiers, complétés par les services externes déclarés. */
+export function exposition(c, variante) {
+  const h = HEBERGEMENT[variante];
+  const services = servicesDe(c);
+  if (!services.length) return { ...h, services };
+  const noms = services.map((s) => s.nom).join(' ; ');
+  return {
+    ...h,
+    services,
+    lieu: h.lieuAvecServices ?? h.lieu,
+    transfert: `${h.transfertInterne ?? h.transfert} Services externes : ${services.map((s) => `${s.nom} : ${s.transfert}`).join(' ; ')}`,
+    destinataires: `${h.destinataires} ; services externes (voir « Services externes et sous-traitants ») : ${services.map((s) => `${s.nom} (${s.role} ; ${s.condition})`).join(' ; ')}`,
+    tiers: `${h.tiersAvecServices} déclarés ci-dessus (${noms})`,
+  };
+}
 
 const cellule = (v) => String(v).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const tableau = (lignes) =>
@@ -121,13 +179,24 @@ const tableau = (lignes) =>
 const ENTETE = (titre, but) =>
   `# ${titre}\n\n> Généré par \`npm run conformite\` à partir de \`src/conformite.json\` : ne pas modifier à la main. ${but}\n`;
 
+const tableauServices = (services) =>
+  services.length
+    ? `
+## Services externes et sous-traitants
+
+| Service | Qualité et usage | Données transmises | Quand | Localisation et transferts | Garanties |
+|---|---|---|---|---|---|
+${services.map((s) => `| ${CHAMPS_SERVICE.map((k) => cellule(s[k])).join(' | ')} |`).join('\n')}
+`
+    : '';
+
 export function registre(c, variante, application) {
   const d = c.donneesPersonnelles;
-  const h = HEBERGEMENT[variante];
+  const h = exposition(c, variante);
   if (d.personnes === 'aucune') {
     return `${ENTETE('Registre des traitements (RGPD)', 'Brouillon à valider par le DPO.')}
 L’application **${application}** ne traite aucune donnée personnelle d’après le cadrage (D6). Les comptes de connexion restent des données personnelles : si l’application a des comptes nominatifs, corriger \`donneesPersonnelles.personnes\`.
-`;
+${tableauServices(h.services)}`;
   }
   return `${ENTETE('Registre des traitements (RGPD) — fiche du traitement', 'Brouillon à valider par le DPO avant la mise en service.')}
 ${tableau([
@@ -143,7 +212,7 @@ ${tableau([
   ['Hébergement', h.lieu],
   ['Transferts hors de l’Union européenne', h.transfert],
 ])}
-
+${tableauServices(h.services)}
 ## Durées de conservation
 
 | Données | Durée |
@@ -289,7 +358,7 @@ ${
 
 | Contrôle | Portée |
 |---|---|
-| Tests automatiques WCAG 2.2 A et AA (axe-core) | Écrans déclarés par les modules (onglets compris ; hors écrans de connexion et de démarrage) en thème classique clair et glassy sombre ; accueil dans chaque thème, en clair et en sombre ; palette de commandes et fenêtre de formulaire ouvertes, formulaire en erreur ; aucune violation grave ou critique tolérée |
+| Tests automatiques WCAG 2.2 A et AA (axe-core) | Écrans déclarés par les modules (onglets compris ; hors écrans de connexion et de démarrage) en thème classique clair et glassy sombre ; accueil en clair et en sombre dans les thèmes principaux, et dans chaque thème en finition ou quand un thème change ; palette de commandes et fenêtre de formulaire ouvertes, formulaire en erreur ; aucune violation grave ou critique tolérée |
 | Navigation au clavier | Mêmes écrans : lien d’évitement, focus visible (contour d’au moins 3:1 avec le fond), aucun piège, aucun tabindex positif, contenu atteignable sans souris ; focus et boutons visibles en mode couleurs forcées |
 | Préférences d’affichage | Thème à fort contraste, mode sombre, réduction des animations |
 
@@ -395,7 +464,7 @@ ${t.criteres
 `;
 }
 
-export function rgesn(variante, budgetMo, sobriete = SOBRIETE_DEFAUT) {
+export function rgesn(variante, budgetMo, sobriete = SOBRIETE_DEFAUT, services = []) {
   const lignes = [
     ['Stratégie', 'Besoin et fonctionnalités cadrés et priorisés avant de construire (cadrage, lots)', 'satisfait par la méthode'],
     ['Spécifications', 'Fonctionne sur les navigateurs récents du parc (Edge, Chrome), sans plugin', 'satisfait'],
@@ -423,9 +492,11 @@ export function rgesn(variante, budgetMo, sobriete = SOBRIETE_DEFAUT) {
     ],
     [
       'Frontend',
-      variante === 'V3'
-        ? 'Requêtes limitées à Supabase (CSP), aucun traceur, aucune police téléchargée'
-        : 'Aucune requête vers un service tiers (CSP), aucun traceur, aucune police téléchargée',
+      services.length
+        ? `Requêtes limitées par la CSP ${variante === 'V3' ? 'à Supabase et ' : ''}aux services externes déclarés au registre (${services.map((s) => s.nom).join(' ; ')}), aucun traceur, aucune police téléchargée`
+        : variante === 'V3'
+          ? 'Requêtes limitées à Supabase (CSP), aucun traceur, aucune police téléchargée'
+          : 'Aucune requête vers un service tiers (CSP), aucun traceur, aucune police téléchargée',
       'satisfait',
     ],
     ['Frontend', 'Affichage des grandes listes mesuré (`npm run perf`, seuils dans package.json « controles »)', 'selon D4'],
@@ -555,7 +626,7 @@ export function lireMesures(racine = '.') {
 
 /** Fiche RSE : synthèse lisible des engagements et des mesures. */
 export function ficheRse(c, { variante, application, budgetMo, sobriete = SOBRIETE_DEFAUT, taches, mesures }) {
-  const h = HEBERGEMENT[variante];
+  const h = exposition(c, variante);
   const restants = champsAConfirmer(c);
   const ecrans = mesures?.ecrans ?? [];
   const depassements = mesures?.depassements ?? [];
@@ -591,7 +662,7 @@ export function ficheRse(c, { variante, application, budgetMo, sobriete = SOBRIE
 | Pilier | État | Détail |
 |---|---|---|
 | Données personnelles (RGPD) | ${restants.length ? `${restants.length} point(s) à confirmer` : 'renseigné'} | Personnes : ${c.donneesPersonnelles.personnes} ; base légale : ${cellule(c.donneesPersonnelles.baseLegale)} ; journal conservé ${c.conservation.journalMois} mois ; fiche du registre : \`REGISTRE-RGPD.md\` |
-| Accessibilité (RGAA) | contrôlée à chaque fin de lot | Tests WCAG 2.2 A et AA (axe-core) et navigation au clavier sur tous les écrans (deux thèmes ; accueil dans tous les thèmes) ; audit humain à faire (\`GRILLE-RGAA.md\`, \`DECLARATION-ACCESSIBILITE.md\`) |
+| Accessibilité (RGAA) | contrôlée à chaque fin de lot | Tests WCAG 2.2 A et AA (axe-core) et navigation au clavier sur tous les écrans (deux thèmes ; accueil dans tous les thèmes en finition ou quand un thème change) ; audit humain à faire (\`GRILLE-RGAA.md\`, \`DECLARATION-ACCESSIBILITE.md\`) |
 | Écoconception (RGESN) | auto-évaluée | \`RGESN.md\` ; mode ${sobriete.mode === 'sobre' ? 'sobre par défaut' : 'standard, mode sobre disponible'} (D7) |
 | Sobriété mesurée | ${etatSobriete} | Budgets par écran : ${sobriete.domMax} éléments, ${sobriete.requetesMax} requêtes, ${sobriete.poidsMo} Mo ajoutés au fichier de l’application (lui-même limité à ${budgetMo} Mo)${ecrans.length ? ` ; maximum mesuré : ${max('dom')} éléments, ${max('requetes')} requête(s), ${max('ajoutKo')} Ko ajoutés` : ''} |
 | Hébergement | ${variante} | ${cellule(h.lieu)} Transferts : ${cellule(h.transfert)} |
@@ -619,7 +690,7 @@ export function documents(c, { variante, application, budgetMo, sobriete = SOBRI
     [join(DOSSIER, 'REGISTRE-RGPD.md')]: registre(c, variante, application),
     [join(DOSSIER, 'DECLARATION-ACCESSIBILITE.md')]: declaration(c, application, rgaa),
     [join(DOSSIER, 'GRILLE-RGAA.md')]: grille(rgaa),
-    [join(DOSSIER, 'RGESN.md')]: rgesn(variante, budgetMo, sobriete),
+    [join(DOSSIER, 'RGESN.md')]: rgesn(variante, budgetMo, sobriete, servicesDe(c)),
   };
 }
 

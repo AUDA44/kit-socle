@@ -18,6 +18,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
+import { testsDeDuree } from './tests-de-duree.mjs';
 import { estPrincipal } from './principal.mjs';
 
 export const ANNOTATION = '// @vitest-environment jsdom';
@@ -134,7 +135,12 @@ const GLOBALES_NAVIGATEUR = new Set(
   ),
 );
 
-/** Lance des fichiers de test sous node (projet « logique ») ; rend les fichiers en échec faute d'API du navigateur. */
+/** Projets lancés sous node : les tests de durée ont le leur (v24.8), absent si l'application n'en a pas. */
+function projetsSousNode(racine) {
+  return testsDeDuree(racine).some((f) => f.endsWith('.ts')) ? ['logique', 'durees-logique'] : ['logique'];
+}
+
+/** Lance des fichiers de test sous node (projets « logique » et « durees-logique ») ; rend les fichiers en échec faute d'API du navigateur. */
 export function echecsSousNode(racine, liste, { tous = false } = {}) {
   if (!liste.length) return [];
   const dossier = mkdtempSync(join(tmpdir(), 'env-tests-'));
@@ -146,8 +152,7 @@ export function echecsSousNode(racine, liste, { tous = false } = {}) {
       [
         vitest,
         'run',
-        '--project',
-        'logique',
+        ...projetsSousNode(racine).flatMap((p) => ['--project', p]),
         '--reporter=json',
         `--outputFile=${sortie}`,
         ...liste.map((f) => relative(racine, f).replaceAll('\\', '/')),
@@ -156,6 +161,10 @@ export function echecsSousNode(racine, liste, { tous = false } = {}) {
     );
     if (!existsSync(sortie)) throw new Error('Vitest n’a produit aucun résultat (configuration ?).');
     const { testResults = [] } = JSON.parse(readFileSync(sortie, 'utf8'));
+    // Un fichier demandé et absent des résultats n'a pas été lancé : ne rien conclure.
+    const lances = new Set(testResults.map((r) => resolve(racine, r.name)));
+    const absents = liste.map((f) => resolve(racine, f)).filter((f) => !lances.has(f));
+    if (absents.length) throw new Error(`Tests non lancés par Vitest : ${absents.map((f) => relative(racine, f)).join(', ')}.`);
     return testResults
       .filter((r) => r.status === 'failed')
       .filter((r) => {

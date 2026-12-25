@@ -249,7 +249,7 @@ const lancerNpm = (racine, script, env = {}) => {
   return resultat.status ?? 1;
 };
 
-/** Tests liés aux fichiers modifiés depuis un commit (commités ou non) : complète « vitest --changed HEAD » de check:rapide. */
+/** Tests liés aux fichiers modifiés depuis un commit (commités ou non) : remplace « vitest --changed HEAD » de check:rapide. */
 const lancerTestsDepuis = (racine, commit) => {
   const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
   const resultat = spawnSync(npx, ['vitest', 'run', '--changed', commit, '--passWithNoTests'], {
@@ -270,6 +270,16 @@ const lancerParcours = (racine, parcours) => {
   const motifs = parcours.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return spawnSync(process.execPath, [cli, 'test', '--project=chromium', ...motifs], { cwd: racine, stdio: 'inherit' }).status ?? 1;
 };
+
+/** Vrai si check:rapide est celui du kit : check:statique, puis les tests liés. */
+export function rapideStandard(racine) {
+  try {
+    const { scripts } = JSON.parse(readFileSync(join(racine, 'package.json'), 'utf8'));
+    return scripts?.['check:rapide'] === 'npm run check:statique && vitest run --changed HEAD';
+  } catch {
+    return false;
+  }
+}
 
 /** Point d'entrée (injectable pour les tests) : renvoie le code de sortie. */
 export function principal({
@@ -304,7 +314,13 @@ export function principal({
   else if (args.includes('--couverture')) journal('  --couverture ignoré : vérification rapide.');
   // Mesure fraîche obligatoire : sans elle, le seuil ne serait pas appliqué et le rapport qualité relirait l'ancienne.
   if (couverture) rmSync(join(racine, 'coverage'), { recursive: true, force: true });
-  let code = couverture ? lancer(racine, 'check:all', { KIT_COUVERTURE: '1' }) : lancer(racine, complet ? 'check:all' : 'check:rapide');
+  // Des commits depuis le dernier contrôle complet : leurs tests sont lancés plus bas, fichiers non commités compris ;
+  // check:statique (check:rapide sans les tests) évite de lancer deux fois ceux des fichiers non commités.
+  const note = complet ? null : lireNote(racine);
+  const testsDepuisNote = !complet && etatGit.commitsDepuisComplet > 0 && Boolean(note?.commit);
+  // check:rapide adapté par l'application : lancé tel quel, son étape ajoutée ne doit pas disparaître.
+  const script = complet ? 'check:all' : testsDepuisNote && rapideStandard(racine) ? 'check:statique' : 'check:rapide';
+  let code = couverture ? lancer(racine, script, { KIT_COUVERTURE: '1' }) : lancer(racine, script);
   if (couverture && code === 0 && !existsSync(join(racine, RESUME_COUVERTURE))) {
     console.error(
       `[check:tache] Couverture non mesurée (${RESUME_COUVERTURE} absent) : vite.config.ts doit activer la couverture quand KIT_COUVERTURE vaut 1 (« enabled: process.env.KIT_COUVERTURE === '1' »). Le seuil de 90 % n'a pas été vérifié.`,
@@ -315,10 +331,8 @@ export function principal({
     noterControleComplet(racine, etat);
     noterEtapes(racine); // preuve lue par le rapport qualité
   }
-  // check:rapide ne teste que les fichiers non commités : on ajoute ceux des commits faits depuis le dernier contrôle complet.
-  const note = complet ? null : lireNote(racine);
-  if (!complet && code === 0 && etatGit.commitsDepuisComplet > 0 && note?.commit) {
-    journal(`  Tests des fichiers modifiés par les ${etatGit.commitsDepuisComplet} commit(s) depuis le dernier contrôle complet.`);
+  if (testsDepuisNote && code === 0) {
+    journal(`  Tests des fichiers modifiés depuis le dernier contrôle complet (${etatGit.commitsDepuisComplet} commit(s)).`);
     code = lancerTests(racine, note.commit);
   }
   if (code === 0 && parcours.length) code = lancerE2e(racine, parcours);

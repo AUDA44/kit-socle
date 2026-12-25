@@ -7,9 +7,9 @@ Règle commune à toute application construite avec le kit et à tous les agents
 | Après avoir modifié un `.ts` ou `.tsx` | `npm run typecheck` (automatique avec Claude Code) | Typage seul |
 | Fin de tâche, avant le commit | `npm run check:tache` | L'outil choisit : **rapide** (typage, frontières, tests liés, puis les parcours `tests/e2e/*.spec.ts` modifiés) ou **complet** (zone sensible : droits, données, socle, outils, dépendances ; plus de 20 fichiers ; 5 commits ; doute) |
 | Écran modifié, parcours de test inchangé, contrôle rapide | `npm run e2e` | Les parcours dans le navigateur |
-| Fin de lot | `npm run check:lot` | Tout. **Une fois par version du code** : relancé sur le même code dans les 24 h, il reprend le résultat et ne refait que les contrôles de quelques secondes. Un contrôle rouge, un fichier livré ou un réglage du poste modifié : tout est refait |
-| Relecture du lot | `npm run ci:etat`, puis `npm run check:lot` | Reprend le résultat du lot si rien n'a changé (« ce code n'a pas encore été contrôlé par GitHub » est normal : l'envoi vient après). « Non exécuté » (Actions coupé, budget épuisé) ou état illisible : `npm run check:lot -- --forcer`, car aucune autre machine ne contrôlera |
-| Envoi sur GitHub | un seul `git push`, en fin de lot, garde-fous validés | Contrôle entier sur une machine neuve, captures en premier. Une fusion dont les fichiers viennent de passer au vert n'est pas recontrôlée |
+| Fin de lot | `npm run check:lot` | Tout, l'accueil dans les thèmes principaux (dans chaque thème si un thème change). **Une fois par version du code** : relancé sur le même code dans les 24 h, il reprend le résultat et ne refait que les contrôles de quelques secondes. Un contrôle rouge, un fichier livré ou un réglage du poste modifié : tout est refait |
+| Relecture du lot | `npm run ci:etat`, puis `npm run check:lot` | Reprend le résultat du lot si rien n'a changé (« ce code n'a pas encore été contrôlé par GitHub » ou « pas encore de demande de fusion » est normal : l'envoi vient après). « Non exécuté » (Actions coupé, budget épuisé) ou état illisible : `npm run check:lot -- --forcer`, car aucune autre machine ne contrôlera |
+| Envoi sur GitHub | un seul `git push`, en fin de lot, garde-fous validés, puis la demande de fusion | Contrôle entier sur une machine neuve, captures en premier, chaque thème : à la **demande de fusion** et à l'envoi sur `main`. Une branche sans demande de fusion n'est pas contrôlée. Une fusion dont les fichiers viennent de passer au vert n'est pas recontrôlée |
 | Déploiement | `npm run deployer` (humain) | Toujours le contrôle entier |
 | À la demande | `npm run perf`, `npm run mutation` | Durées et solidité des tests, selon le choix D4 du cadrage |
 
@@ -19,7 +19,16 @@ Règle commune à toute application construite avec le kit et à tous les agents
 - Relancer un contrôle rouge sans avoir rien corrigé.
 - Envoyer sur GitHub pour voir si cela passe, ou avec des garde-fous en attente (le hook d'envoi prévient).
 - Écrire ou modifier les notes de `node_modules/.cache/kit-socle/` : elles appartiennent aux outils.
-- Mettre une mesure de durée dans les tests ordinaires : elle va dans le projet `perf`, lancé seul. Les tests tournent en parallèle, une durée y varie.
+- Mettre une mesure de durée au milieu d'autres tests. Dans le navigateur, elle va dans `tests/e2e/perf/` (`npm run perf`, lancé seul). Pour un calcul, elle a son propre fichier `<sujet>.performance.test.ts`.
+- Relever une limite de durée pour passer au vert : chercher d'abord ce qui est lent.
+
+## Mesures de durée
+
+Un fichier de test qui compare une durée à une limite est reconnu tout seul, à son nom (`performance.test.ts`, `<sujet>.performance.test.ts`) ou à son contenu (`performance.now` et `toBeLessThan`). Il passe après tous les autres tests, un fichier à la fois : la mesure ne dépend plus de ce qui tourne à côté. `node tools/tests-de-duree.mjs --liste` donne la liste.
+
+## Captures
+
+Les références Linux se créent et se comparent **sur GitHub seulement** : ailleurs, le texte est rendu autrement. Sous Linux (session cloud), `check:lot` saute donc les captures ; Windows et Mac comparent leur propre série. Si GitHub Actions ne tourne pas, le dire à l'utilisateur : les captures Linux ne sont contrôlées par personne.
 
 ## Vitesse
 

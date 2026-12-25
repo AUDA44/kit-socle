@@ -94,6 +94,80 @@ describe('documents de conformité', () => {
   });
 });
 
+describe('services externes (champ facultatif servicesExternes, v24.8)', () => {
+  const IA = {
+    nom: 'Fournisseur IA (api.exemple.com)',
+    role: 'Sous-traitant : rédaction assistée',
+    donnees: 'Demande anonymisée affichée avant l’envoi',
+    condition: 'Seulement si l’administrateur active la fonction, sur action de l’utilisateur',
+    transfert: 'Possible hors de l’Union européenne (à confirmer par la DSI et le DPO)',
+    garanties: 'Contrat de sous-traitance à valider',
+  };
+  const AVEC = { ...CONFIG, servicesExternes: [IA] };
+  const taches = { constructeur: 1, expert: 0, nonRenseigne: 0, modele: 'optimisé', nomConstructeur: 'S', nomExpert: 'O' };
+
+  it('champ absent ou liste vide : documents strictement identiques à l’absence de services', () => {
+    for (const variante of ['V1', 'V2', 'V3']) {
+      const ctx = { ...CONTEXTE, variante };
+      expect(documents({ ...CONFIG, servicesExternes: [] }, ctx)).toEqual(documents(CONFIG, ctx));
+      expect(ficheRse({ ...CONFIG, servicesExternes: [] }, { ...ctx, taches, mesures: null })).toEqual(
+        ficheRse(CONFIG, { ...ctx, taches, mesures: null }),
+      );
+    }
+    const r = registre(CONFIG, 'V1', 'X');
+    expect(r).toContain('aucun serveur, aucun service externe');
+    expect(r).toContain('| Transferts hors de l’Union européenne | Aucun : les données restent sur le réseau de l’entreprise. |');
+    expect(r).not.toContain('Services externes et sous-traitants');
+  });
+
+  it('champ renseigné : destinataires, hébergement, transferts, mesures et tableau des services ; plus « aucun service externe »', () => {
+    expect(erreursConfig(AVEC)).toEqual([]);
+    const r = registre(AVEC, 'V1', 'X');
+    expect(r).not.toContain('aucun service externe');
+    expect(r).not.toContain('Aucun service tiers');
+    expect(r).not.toMatch(/\| Transferts hors de l’Union européenne \| Aucun : /);
+    expect(r).toMatch(/\| Destinataires \| [^\n]*Fournisseur IA \(api\.exemple\.com\) \(Sous-traitant : rédaction assistée ; Seulement si/);
+    expect(r).toMatch(
+      /\| Transferts hors de l’Union européenne \| Données de l’application : aucun[^\n]*Fournisseur IA[^\n]*Possible hors de l’Union européenne/,
+    );
+    expect(r).toContain('## Services externes et sous-traitants');
+    expect(r).toContain(`| ${IA.nom} | ${IA.role} | ${IA.donnees} | ${IA.condition} | ${IA.transfert} | ${IA.garanties} |`);
+    expect(r).toContain(
+      '- Aucun traceur ; connexions limitées par la politique de sécurité du contenu (CSP) aux seuls services externes déclarés ci-dessus (Fournisseur IA (api.exemple.com))',
+    );
+    const fiche = ficheRse(AVEC, { ...CONTEXTE, taches, mesures: null });
+    expect(fiche).not.toContain('aucun service externe');
+    expect(fiche).toMatch(/\| Hébergement \| V1 \| [^\n]*Transferts : Données de l’application[^\n]*Fournisseur IA[^\n]*Possible hors/);
+    const rgesn = documents(AVEC, CONTEXTE)['docs/conformite/RGESN.md'];
+    expect(rgesn).not.toContain('Aucune requête vers un service tiers');
+    expect(rgesn).toContain('aux services externes déclarés au registre (Fournisseur IA (api.exemple.com))');
+    expect(registre(AVEC, 'V3', 'X')).toContain('à Supabase, à l’hébergeur du site et aux seuls services externes');
+    expect(registre(AVEC, 'V2', 'X')).toContain('Données de l’application : aucun, elles restent sur le serveur interne.');
+  });
+
+  it('structure contrôlée et « à confirmer » repéré dans chaque champ', () => {
+    expect(erreursConfig({ ...CONFIG, servicesExternes: 'IA' })).toEqual(['servicesExternes : liste attendue (champ facultatif)']);
+    expect(erreursConfig({ ...CONFIG, servicesExternes: [null] })).toEqual(['servicesExternes[0] : objet attendu']);
+    expect(erreursConfig({ ...CONFIG, servicesExternes: [{ ...IA, transfert: ' ', garanties: undefined }] })).toEqual([
+      'servicesExternes[0].transfert : texte obligatoire',
+      'servicesExternes[0].garanties : texte obligatoire',
+    ]);
+    expect(champsAConfirmer(AVEC)).toEqual(['servicesExternes[0].transfert']);
+  });
+
+  it('une barre verticale dans un service ne casse pas le tableau', () => {
+    expect(registre({ ...CONFIG, servicesExternes: [{ ...IA, nom: 'A | B' }] }, 'V1', 'X')).toContain('| A \\| B |');
+  });
+
+  it('un nom avec saut de ligne ou balise n’ajoute ni titre ni HTML ; sans donnée personnelle, les services restent au registre', () => {
+    const r = registre({ ...CONFIG, servicesExternes: [{ ...IA, nom: 'A\n## Titre <img src=x>' }] }, 'V1', 'X');
+    expect(r).not.toMatch(/^## Titre/m);
+    expect(r).not.toContain('<img');
+    const sans = { ...AVEC, donneesPersonnelles: { ...CONFIG.donneesPersonnelles, personnes: 'aucune' } };
+    expect(registre(sans, 'V1', 'X')).toContain('## Services externes et sous-traitants');
+  });
+});
+
 describe('sobriété (D7) et fiche RSE', () => {
   const projet = () => mkdtempSync(join(tmpdir(), 'rse-'));
   const ecrire = (racine, chemin, texte) => {

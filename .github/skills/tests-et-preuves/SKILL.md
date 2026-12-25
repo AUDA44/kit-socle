@@ -33,7 +33,7 @@ Un droit se teste sur **chaque couche** où il est appliqué (`docs/socle/STOCKA
 | Fichier `.test.ts` (règle, données, outil) | Tourne sous node, sans navigateur simulé : plus rapide. S'il touche au DOM (`document`, `window`, `localStorage`…), il déclare `// @vitest-environment jsdom` en première ligne. Message « document is not defined » ou « window is not defined » : `npm run tests:environnement` repère et annote |
 | Fichier `.test.tsx` (écran) | Tourne sous jsdom, sans annotation |
 | Tests lancés **en parallèle** (v24.7) | Un test ne dépend ni de l'ordre, ni d'un fichier écrit par un autre test, ni d'un port ou d'un nom fixe. Rouge seulement en parallèle : corriger le test, ne pas garder `KIT_COEURS=1` |
-| Test qui mesure une **durée** (performance, temps réel) | Projet `perf`, lancé à la demande (`npm run perf`), jamais dans les tests lancés à chaque contrôle : une durée varie d'une machine à l'autre |
+| Test qui mesure une **durée** (performance, temps réel) | Dans le navigateur : projet `perf`, à la demande (`npm run perf`). Pour un calcul : son propre fichier `<sujet>.performance.test.ts`, lancé seul après les autres (v24.8, `docs/socle/TESTS.md`). Jamais au milieu d'autres tests |
 | Test de **volume** ou de **concurrence** qui vérifie un **résultat** (aucune perte, aucune corruption, ordre respecté) | Reste dans les tests lancés à chaque contrôle, même s'il prend quelques secondes, à condition d'être déterministe : horloge simulée, ordre des opérations fixé, aucune attente réelle |
 
 ## 2. Données d'essai

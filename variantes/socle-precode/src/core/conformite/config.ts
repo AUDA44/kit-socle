@@ -31,6 +31,22 @@ export const configConformiteSchema = z.object({
     dpo: z.string().trim().min(1),
     referentAccessibilite: z.string().trim().min(1),
   }),
+  /**
+   * Facultatif : destinataires et sous-traitants hors de l'entreprise (ex. fournisseur d'IA appelé depuis le navigateur),
+   * repris dans le registre, la fiche RSE et le RGESN (`tools/conformite.mjs`). Absent : aucun service externe.
+   */
+  servicesExternes: z
+    .array(
+      z.object({
+        nom: z.string().trim().min(1),
+        role: z.string().trim().min(1),
+        donnees: z.string().trim().min(1),
+        condition: z.string().trim().min(1),
+        transfert: z.string().trim().min(1),
+        garanties: z.string().trim().min(1),
+      }),
+    )
+    .optional(),
 });
 
 export type ConfigConformite = z.infer<typeof configConformiteSchema>;
@@ -59,6 +75,12 @@ export function champsAConfirmer(config: ConfigConformite): string[] {
     ['contacts.dpo', config.contacts.dpo],
     ['contacts.referentAccessibilite', config.contacts.referentAccessibilite],
     ...config.donneesPersonnelles.categories.map((c, i): [string, string] => [`donneesPersonnelles.categories[${i}]`, c]),
+    ...(config.servicesExternes ?? []).flatMap((s, i) =>
+      (['nom', 'role', 'donnees', 'condition', 'transfert', 'garanties'] as const).map((k): [string, string] => [
+        `servicesExternes[${i}].${k}`,
+        s[k],
+      ]),
+    ),
   ];
   return champs.filter(([, v]) => aConfirmer(v)).map(([chemin]) => chemin);
 }

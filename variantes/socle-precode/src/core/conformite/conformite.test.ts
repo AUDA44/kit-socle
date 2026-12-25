@@ -25,6 +25,7 @@ const COMPLETE: ConfigConformite = {
     categories: ['Identité'],
   },
   contacts: { responsableTraitement: 'Direction', dpo: 'dpo@exemple.fr', referentAccessibilite: 'a11y@exemple.fr' },
+  servicesExternes: [],
 };
 
 describe('configuration de conformité (D6)', () => {
@@ -40,6 +41,18 @@ describe('configuration de conformité (D6)', () => {
   it('liste les champs encore « à confirmer »', () => {
     expect(champsAConfirmer(COMPLETE)).toEqual([]);
     expect(champsAConfirmer({ ...COMPLETE, contacts: { ...COMPLETE.contacts, dpo: 'À confirmer' } })).toEqual(['contacts.dpo']);
+    const service = {
+      nom: 'IA',
+      role: 'Sous-traitant',
+      donnees: 'Demande',
+      condition: 'Activée',
+      transfert: 'Hors UE à confirmer',
+      garanties: 'Contrat',
+    };
+    expect(champsAConfirmer(lireConfigConformite({ ...COMPLETE, servicesExternes: [service] }))).toEqual(['servicesExternes[0].transfert']);
+    expect(() => lireConfigConformite({ ...COMPLETE, servicesExternes: [{ ...service, garanties: ' ' }] })).toThrow(
+      /servicesExternes\.0\.garanties/,
+    );
   });
 });
 

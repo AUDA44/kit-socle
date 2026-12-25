@@ -23,6 +23,38 @@ describe('état du contrôle Qualité (v24.6)', () => {
     expect(r.etat).toBe('echec');
     expect(r.raison).toMatch(/check:lot/);
   });
+  it('branche sans demande de fusion (v24.8) : ni un échec, ni « non exécuté »', () => {
+    const e = classerEtat({ permissions: { enabled: true }, run: null, jobs: null, branche: 'lot-2' });
+    expect(e.etat).toBe('sans-demande');
+    expect(message(e)).toMatch(/demande de fusion/);
+    expect(classerEtat({ permissions: null, run: null, jobs: null, branche: 'main' }).etat).toBe('non-execute');
+    expect(classerEtat({ permissions: { enabled: false }, run: null, jobs: null, branche: 'lot-2' }).etat).toBe('non-execute');
+    // Demande ouverte sans passage : conflit ou Actions coupé, jamais « c'est normal ».
+    const ouverte = classerEtat({ permissions: null, run: null, jobs: null, branche: 'lot-2', demande: true });
+    expect(ouverte).toMatchObject({ etat: 'non-execute' });
+    expect(ouverte.raison).toMatch(/conflit/);
+    expect(classerEtat({ permissions: null, run: null, jobs: null, branche: 'lot-2', demande: null }).etat).toBe('inconnu');
+    expect(classerEtat({ permissions: null, run: null, jobs: null, branche: 'lot-2' }).raison).toMatch(/--forcer/);
+    expect(classerEtat({ permissions: null, run: run('success'), jobs: null, branche: 'garde-fous/1' }).etat).toBe('inconnu');
+  });
+  it('contrôle complet sauté (demande garde-fous/…) : jamais présenté comme un contrôle complet réussi', () => {
+    const jobs = (conclusion) => [{ steps: [{ name: 'Run npm run check:lot', conclusion }] }];
+    const partiel = classerEtat({ permissions: null, run: run('success'), jobs: jobs('skipped') });
+    expect(partiel.etat).toBe('garde-fous');
+    expect(message(partiel)).toMatch(/garde-fous contrôlés seulement/);
+    expect(classerEtat({ permissions: null, run: run('success'), jobs: jobs('success') }).etat).toBe('reussi');
+    // Nom de l'étape depuis la v24.7, et reprise d'un passage vert du même code.
+    const etapes = (deja) => [
+      {
+        steps: [
+          { name: 'Même code déjà contrôlé ?', conclusion: deja },
+          { name: 'Contrôle complet', conclusion: 'skipped' },
+        ],
+      },
+    ];
+    expect(classerEtat({ permissions: null, run: run('success'), jobs: etapes('skipped') }).etat).toBe('garde-fous');
+    expect(classerEtat({ permissions: null, run: run('success'), jobs: etapes('success') }).etat).toBe('reussi');
+  });
   it('réussi, en cours, annulé, sauté', () => {
     expect(classerEtat({ permissions: null, run: run('success'), jobs: [] }).etat).toBe('reussi');
     expect(classerEtat({ permissions: null, run: run(null, 'in_progress'), jobs: [] }).etat).toBe('en-cours');

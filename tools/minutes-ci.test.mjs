@@ -7,16 +7,17 @@ const racine = join(import.meta.dirname, '..');
 const lire = (f) => readFileSync(join(racine, f), 'utf8');
 
 describe('minutes de la CI (v24.5)', () => {
-  it('demande garde-fous/… : seul le contrôle des garde-fous tourne ; partout ailleurs, check:lot', () => {
+  it('demande garde-fous/… : seul le contrôle des garde-fous tourne ; autres demandes, main et lancement manuel, check:lot', () => {
     const yml = lire('.github/workflows/qualite.yml');
-    expect(yml).toMatch(
-      /SEULEMENT_GARDE_FOUS: \$\{\{ github\.event_name == 'pull_request' && startsWith\(github\.head_ref, 'garde-fous\/'\) \}\}/,
-    );
+    // Le nom de la branche ne suffit pas : seuls la référence et la liste des demandes peuvent changer.
+    expect(yml).toContain('[[ "$GITHUB_HEAD_REF" == garde-fous/* ]]');
+    expect(yml).toContain("grep -qvxE 'garde-fous\\.lock\\.json|plan/GARDE-FOUS\\.md'");
+    expect(yml).not.toMatch(/SEULEMENT_GARDE_FOUS: /);
     expect(yml).toMatch(/- run: node tools\/garde-fous\.mjs --strict\n/); // toujours, sans condition
     expect(yml).toMatch(
       /- name: Contrôle complet\n\s+run: npm run check:lot\n\s+if: env\.SEULEMENT_GARDE_FOUS != 'true' && steps\.deja\.outputs\.deja != 'oui'/,
     );
-    expect(yml).toMatch(/push:\n\s+branches-ignore: \['dependabot\/\*\*'\]\n\s+pull_request:/);
+    expect(yml).toMatch(/push:\n\s+branches: \[main\]\n\s+pull_request:\n\s+workflow_dispatch:/);
   });
   it('même code déjà vert (v24.7) : garde-fous d’abord, sans condition, puis la question, puis le contrôle', () => {
     const yml = lire('.github/workflows/qualite.yml');

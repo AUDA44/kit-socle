@@ -13,6 +13,15 @@ const CAPTURES: Array<{ nom: string; theme: string; mode: 'clair' | 'sombre' }> 
   { nom: 'glassy-sombre', theme: 'glassy', mode: 'sombre' },
 ];
 
+// v24.8 : les références Linux viennent de GitHub ; une session cloud ou un autre poste Linux rend le texte autrement (2 à 6 %
+// des pixels) et échouerait toujours. Elles se comparent donc sur GitHub seulement ; Windows et Mac gardent leur série.
+test.beforeEach(() => {
+  test.skip(
+    process.platform === 'linux' && !process.env.CI && !process.env.KIT_CAPTURES,
+    'Captures Linux : comparées et créées sur GitHub seulement.',
+  );
+});
+
 for (const c of CAPTURES) {
   test(`Capture : ${c.nom}`, async ({ page }, info) => {
     await ouvrirAvecApparence(page, c.theme, c.mode);
