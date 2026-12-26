@@ -2,9 +2,10 @@
 // Bloque (code 2) les commandes de contournement et l'édition directe des garde-fous ; le message est renvoyé à l'agent.
 // Équivalent, pour GitHub Copilot, des règles « false » de .vscode/settings.json et du verrou tools/garde-fous.mjs.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { posix, basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROTEGES, FICHIER_VERROU } from './garde-fous.mjs';
+import { NOM_COFFRE, racineCoffre } from './coffre.mjs';
+import { PROTEGES, FICHIER_VERROU, REGLAGES_CONCURRENTS } from './garde-fous.mjs';
 import { estPrincipal } from './principal.mjs';
 
 export const COMMANDES_INTERDITES = [
@@ -57,12 +58,17 @@ export const COMMANDES_INTERDITES = [
     // approbation. L'agent ne fusionne aucune demande (ni gh pr merge, ni l'API, ni la fusion automatique, ni une
     // approbation de relecture) et ne ramène pas une branche garde-fous/ dans une autre par git.
     /^gh (pr (merge|review)\b|api\b.*(\/merges?\b|auto[-_]merge|\/reviews\b|\/git\/refs\b))|^git (merge|cherry-pick|rebase|pull|reset|checkout|switch|restore|fetch|worktree|branch|format-patch|diff|log|show|read-tree)\b.*garde-fous\//i,
-    'fusion d’une demande de fusion réservée à l’utilisateur (validation des garde-fous : c’est sa fusion qui vaut approbation)',
+    'fusion d’une demande de fusion réservée à l’utilisateur (la proposer : npm run autorisation:proposer -- fusionner <numéro>)',
+  ],
+  [
+    // v24.9 : une demande de fusion ne s'ouvre, ne se ferme et ne se modifie que par une autorisation ponctuelle.
+    /^gh pr (create|close|reopen|edit|ready|update-branch|lock)\b/i,
+    'demande de fusion réservée à l’utilisateur (la proposer : npm run autorisation:proposer -- ouvrir "Titre")',
   ],
   [
     // Toute écriture par l'API GitHub (méthode autre que GET, champs -f/-F, --input) : réservée à un humain.
     /^gh api\b.*(\s(-X|--method)(\s+|=)?(?!GET\b)[A-Za-z]+|\s-X(?!GET\b)[A-Za-z]+|\s(-f|-F|--field|--raw-field|--input)(\s|=|$))/i,
-    'écriture par l’API GitHub réservée à un humain',
+    'écriture par l’API GitHub réservée à un humain (demandes de fusion : npm run autorisation:proposer)',
   ],
   [
     // Fusions et déplacements de branche qui pourraient ramener une validation préparée par GitHub sans la fusion de
@@ -73,7 +79,7 @@ export const COMMANDES_INTERDITES = [
   [
     // Le hook de validation dans le chat ne se lance que sur un message de l'utilisateur (Claude Code) ; le ticket
     // qu'il écrit n'est lu que par garde-fous.mjs --confirmer.
-    /garde-validation|validation-garde-fous/i,
+    /garde-validation|validation-garde-fous|\.kit-socle\b/i,
     'hook de validation des garde-fous : déclenché seulement par un message de l’utilisateur',
   ],
   [
@@ -186,6 +192,16 @@ export function sansPrefixes(partie) {
       while (mots.length > 1 && /^-/.test(mots[0])) mots.shift();
     }
   }
+  // « /usr/bin/gh », « gh -R dépôt pr merge » : mêmes règles que « gh pr merge ».
+  if (mots.length) mots[0] = mots[0].replace(/^.*[\\/](?=(git|gh|npm|npx|curl|wget|rm)(\.exe|\.cmd)?$)/i, '');
+  if (/^gh(\.exe)?$/i.test(mots[0] ?? '')) {
+    const reste = [];
+    for (let i = 1; i < mots.length; i++) {
+      if (/^(-R|--repo|--hostname)$/.test(mots[i])) i++;
+      else if (!/^(-R.|--repo=|--hostname=)/.test(mots[i])) reste.push(mots[i]);
+    }
+    mots = ['gh', ...reste];
+  }
   if (mots[0] === 'git') {
     const reste = mots.slice(1);
     while (reste.length && /^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(reste[0])) reste.splice(0, 2);
@@ -210,6 +226,9 @@ export const ZONES_FERMEES = [
   'scripts/',
   FICHIER_VERROU,
   '.github/workflows/valider-garde-fous.yml',
+  '.github/workflows/qualite.yml', // preuve du contrôle vert exigée pour fusionner (v24.9)
+  ...REGLAGES_CONCURRENTS,
+  'plan/AUTORISATIONS.md', // journal écrit par tools/autorisation.mjs seulement (v24.9)
 ];
 export function cheminProtege(chemin) {
   const bas = chemin.toLowerCase().replace(/^\.\//, '');
@@ -219,13 +238,23 @@ export function cheminProtege(chemin) {
 /** Cible d'écriture non littérale ($VAR, `…`, jokers) qui pourrait désigner un garde-fou. */
 function cibleDouteuse(mot, racine, base = racine) {
   if (/[$`]/.test(mot) || mot.startsWith('~') || mot === '…') return true;
-  const joker = mot.search(/[*?[{]/);
+  const joker = mot.search(/[*?[]/);
   if (joker === -1) return false;
   const prefixe = normaliserChemin(mot.slice(0, joker), racine, base).toLowerCase();
   if (prefixe === '' || prefixe === '.') return true;
   const candidats = ZONES_FERMEES.map((p) => p.toLowerCase());
   return candidats.some((c) => c.startsWith(prefixe) || prefixe.startsWith(c));
 }
+
+/**
+ * Sous Windows, le terminal Git Bash écrit « /c/Users/x » (ou « /cygdrive/c/… ») ce que Node lit « C:\\c\\Users\\x » : sans cette
+ * conversion, une écriture dans un dossier protégé passerait sous cette forme (v24.9).
+ */
+export const cheminGitBash = (mot, systeme = process.platform) =>
+  systeme === 'win32' && mot.startsWith('/')
+    ? posix.normalize(mot).replace(/^\/+(?:(?:proc\/)?cygdrive\/)?([a-zA-Z])(?=\/|$)(\/?)/, '$1:/')
+    : mot;
+const resoudre = (base, mot) => resolve(base, cheminGitBash(mot));
 
 /** Chemin réel (liens symboliques suivis) : celui du plus proche dossier parent existant, plus la suite. */
 // `native` : rend aussi le nom long d'un nom court Windows (GARDE-~1.JSO → garde-fous.lock.json).
@@ -245,10 +274,29 @@ export function vraiChemin(chemin) {
 
 function normaliserChemin(mot, racine, base = racine) {
   const vraiRacine = vraiChemin(racine);
-  const rel = relative(vraiRacine, vraiChemin(resolve(base, mot)))
+  const rel = relative(vraiRacine, vraiChemin(resoudre(base, mot)))
     .split(sep)
     .join('/');
   return rel.replace(/^\.claude\/worktrees\/[^/]+\//i, '');
+}
+
+/**
+ * Accolades développées comme le terminal le ferait (« src/{a,b}.ts », « {x,/root}/… », « {1..3} ») : chaque chemin obtenu est
+ * contrôlé. Une accolade sans virgule (« /^export{/d ») reste du texte. [null] : trop de résultats pour être contrôlés.
+ */
+export function developper(mot) {
+  const mots = [mot];
+  for (let tour = 0; tour < 200; tour++) {
+    const i = mots.findIndex((m) => /\{[^{}]*\}/.test(m));
+    if (i === -1) return mots.map((m) => m.replaceAll('\u0001', '{').replaceAll('\u0002', '}'));
+    const [avant, bloc, apres] = /^(.*)\{([^{}]*)\}(.*)$/s.exec(mots[i]).slice(1);
+    const suite = /^(-?\w+)\.\.(-?\w+)(\.\.-?\d+)?$/.test(bloc);
+    // Suite (« {a..c} ») : lue comme un joker, qui couvre tous ses résultats.
+    const choix = bloc.includes(',') ? bloc.split(',') : [suite ? '*' : `\u0001${bloc}\u0002`];
+    mots.splice(i, 1, ...choix.map((c) => `${avant}${c}${apres}`));
+    if (mots.length > 200) return [null];
+  }
+  return [null];
 }
 
 /**
@@ -256,7 +304,8 @@ function normaliserChemin(mot, racine, base = racine) {
  * le chemin visé. Les garde-fous ne se modifient pas plus par le terminal que par l'outil Edit.
  */
 export function ecritureProtegee(partie, racine, base = racine) {
-  const mots = partie.split(' ').filter(Boolean);
+  const mots = partie.split(' ').filter(Boolean).flatMap(developper);
+  if (mots.some((m) => m === null)) return 'accolades trop nombreuses : écrire les chemins un par un';
   const cibles = [];
   for (let i = 0; i < mots.length; i++) {
     const m = /^(.*?)(\d*>{1,2}\|?)(.*)$/.exec(mots[i]);
@@ -274,7 +323,7 @@ export function ecritureProtegee(partie, racine, base = racine) {
     cibles.push(...nonOptions);
     const lien = nonOptions.at(-1);
     if (lien && nonOptions.length >= 2)
-      for (const cible of nonOptions.slice(0, -1)) cibles.push(isAbsolute(cible) ? cible : resolve(base, dirname(lien), cible));
+      for (const cible of nonOptions.slice(0, -1)) cibles.push(isAbsolute(cible) ? cible : resolve(resoudre(base, dirname(lien)), cible));
   } else if (/^(cp|install|rsync|scp)$/.test(cmd)) {
     const t = args.findIndex((a) => a === '-t' || a === '--target-directory');
     const destination = t >= 0 ? args[t + 1] : nonOptions.at(-1);
@@ -306,6 +355,24 @@ export function ecritureProtegee(partie, racine, base = racine) {
   for (const c of cibles) {
     if (!c) continue;
     if (cibleDouteuse(c, racine, base)) return c;
+    const coffre = vraiChemin(racineCoffre()).toLowerCase();
+    // Joker : seul le début du chemin est connu ; refusé s'il peut mener au coffre (« /root/.kit-s* »).
+    const joker = c.search(/[*?[]/);
+    if (joker >= 0) {
+      const debut = resoudre(base, c.slice(0, joker) + 'x')
+        .slice(0, -1)
+        .toLowerCase();
+      if (coffre.startsWith(debut) || debut.startsWith(coffre)) return c;
+      // Joker placé au-dessus du projet (« ../k*/tools/x ») : il peut y ramener.
+      if ((vraiChemin(resoudre(racine, '.')) + sep).toLowerCase().startsWith(debut) && debut.length <= vraiChemin(racine).length) return c;
+    }
+    // Coffre des tickets, hors du projet : ni dedans, ni par une archive ouverte au-dessus.
+    const vise = vraiChemin(resoudre(base, c)).toLowerCase();
+    if (vise === coffre || vise.startsWith(coffre + sep)) return c;
+    const dossierEntier =
+      /^(unzip|tar|mv|rsync|ln)$/.test(cmd) ||
+      (cmd === 'cp' && args.some((a) => /^(-[a-zA-Z]*[rRaT]|--(recursive|archive|no-target))/.test(a)));
+    if (dossierEntier && coffre.startsWith(vise.replace(/[\\/]$/, '') + sep)) return c;
     const rel = normaliserChemin(c, racine, base);
     if (rel === '' || rel === '.') {
       if (/^(unzip|tar)$/.test(cmd)) return c;
@@ -318,13 +385,42 @@ export function ecritureProtegee(partie, racine, base = racine) {
 
 /** Outils qui programment un tour ou envoient un message à l'agent (ils pourraient « écrire » la phrase de validation). */
 const OUTILS_DE_RELANCE = /cron|schedul|wakeup|send_later|trigger|loop|^SendMessage$|notification|remote/i;
-const PHRASE_DE_VALIDATION = /valide\s+les\s+garde/i;
+const PHRASE_DE_VALIDATION = /valide\s+les\s+garde|autorise\s+[0-9a-f]{6}\b/i;
 
 /** Décision pour un appel d'outil : null = autorisé, sinon raison du blocage. */
 // Seule exception à « git push » : la commande entière est un push simple (branche, -u), sans option ni refspec.
 // Elle reste soumise à l'accord de l'utilisateur (règle « ask » de .claude/settings.json), utile en session dans le
 // cloud. Push forcé, suppression, push caché dans une autre commande ou déguisé (guillemets, préfixes) : bloqués.
 export const PUSH_SIMPLE = /^git push( (-u|--set-upstream|[A-Za-z0-9_.][A-Za-z0-9_./-]*)){0,3}$/;
+
+/**
+ * Outils GitHub branchés à la session (serveurs MCP, v24.9) : ils agissent sans passer par le terminal, donc sans les
+ * règles ci-dessus. Lecture seulement ; toute écriture passe par « git push » ou npm run autorisation:proposer.
+ */
+const LECTURE_MCP = /^(get|list|search|read|fetch|find|view|show|download|compare)(_|-|$)|(_|-)read$/i;
+export function ecritureMcp(outil) {
+  const m = /^mcp__(.+?)__(.+)$/.exec(outil);
+  if (!m) return false;
+  const [, serveur, nom] = m;
+  if (LECTURE_MCP.test(nom)) return false;
+  if (/git-?_?hub|gitlab/i.test(serveur)) return true;
+  // Serveur au nom opaque : reconnu au nom de l'outil (merge_pull_request, push_files…).
+  return /pull_?request|merge_?request|push_files|auto_?merge|create_or_update_file/i.test(nom);
+}
+
+/** Toutes les chaînes d'un appel d'outil, telles quelles (JSON écrirait une tabulation avec une barre oblique). */
+const chaines = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(chaines) : []);
+
+/** Outils branchés qui peuvent écrire dans le chat à la place de l'utilisateur (navigateur, bureau, terminal). */
+const OUTILS_DE_SAISIE = /browser|chrome|navig|computer|device|desktop|playwright|puppeteer/i;
+
+/** Commande « gh » interdite, lancée par un outil branché qui ouvre un terminal. */
+const ghInterdit = (args) =>
+  chaines([args.command, args.cmd, args.script])
+    .filter((c) => /\bgh\b/.test(c))
+    .flatMap(decouper)
+    .map(sansPrefixes)
+    .find((p) => /^gh\s/.test(p) && COMMANDES_INTERDITES.some(([re]) => re.test(p)));
 
 export function decision(entree, racine = process.cwd()) {
   const outil = entree.tool_name ?? '';
@@ -333,17 +429,17 @@ export function decision(entree, racine = process.cwd()) {
     const commande = String(args.command ?? '').trim();
     if (PUSH_SIMPLE.test(commande)) return null;
     if (PHRASE_DE_VALIDATION.test(commande))
-      return 'Commande bloquée (phrase de validation des garde-fous) : seul l’utilisateur l’écrit, dans le chat.';
+      return 'Commande bloquée (phrase de validation ou d’autorisation) : seul l’utilisateur l’écrit, dans le chat.';
     // Dossier courant suivi d'une partie à l'autre (« cd docs && cp x ../tools/ ») : les chemins relatifs se lisent depuis
     // lui. Un « cd » vers un chemin non littéral rend la suite illisible : refusé.
-    let base = typeof entree.cwd === 'string' && isAbsolute(entree.cwd) ? entree.cwd : racine;
+    let base = typeof entree.cwd === 'string' && isAbsolute(entree.cwd) ? cheminGitBash(entree.cwd) : racine;
     for (const brute of decouper(commande)) {
       const cd = /^(cd|pushd|Set-Location|sl)(\s+(\S+))?$/i.exec(sansPrefixes(brute));
       if (cd) {
         const cible = cd[3] ?? '~';
         if (/[$`*?[{~]|^-$/.test(cible) || cible === '…')
           return `Commande bloquée (dossier courant non littéral : ${cible}) : « ${brute} ». Utilisez un chemin écrit en clair.`;
-        base = resolve(base, cible);
+        base = resoudre(base, cible);
       }
       // Préfixes qui n'empêchent pas l'exécution : « VAR=val », env, command, time, nohup, exec, eval, xargs, sudo,
       // et options globales de git (-C dossier, -c clé=valeur, --git-dir…) ; les deux formes sont contrôlées.
@@ -364,18 +460,26 @@ export function decision(entree, racine = process.cwd()) {
     }
     return null;
   }
-  if (OUTILS_DE_RELANCE.test(outil) && PHRASE_DE_VALIDATION.test(JSON.stringify(args)))
-    return 'Phrase de validation des garde-fous dans une tâche programmée ou un message : seul l’utilisateur l’écrit, dans le chat.';
+  if (ecritureMcp(outil))
+    return `Outil bloqué (écriture sur GitHub : ${outil}). Envoyer une branche : « git push ». Ouvrir, fermer, fusionner ou annuler une demande : npm run autorisation:proposer.`;
+  if (outil.startsWith('mcp__') && ghInterdit(args))
+    return `Outil bloqué (${outil}) : « ${ghInterdit(args)} » passe par npm run autorisation:proposer.`;
+  if ((OUTILS_DE_RELANCE.test(outil) || OUTILS_DE_SAISIE.test(outil)) && chaines(args).some((c) => PHRASE_DE_VALIDATION.test(c)))
+    return 'Phrase de validation ou d’autorisation dans une tâche programmée ou un message : seul l’utilisateur l’écrit, dans le chat.';
   if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(outil)) {
     // Construction parallèle (v17) : un Constructeur travaille dans .claude/worktrees/<nom>/, copie du projet. Les règles
     // s'appliquent au chemin relatif à ce worktree (sa note de contrôle, ses garde-fous, ses réglages).
     // Chemin réel : un lien symbolique (« src/t » → tools/) ne fait pas sortir de la règle.
-    const chemin = relative(vraiChemin(racine), vraiChemin(resolve(racine, String(args.file_path ?? args.notebook_path ?? ''))))
+    const vise = vraiChemin(resoudre(racine, String(args.file_path ?? args.notebook_path ?? '')));
+    if (vise.toLowerCase().split(sep).includes(NOM_COFFRE))
+      return 'Coffre des tickets : écrit seulement par le hook, sur un message de l’utilisateur.';
+    const chemin = relative(vraiChemin(racine), vraiChemin(resoudre(racine, String(args.file_path ?? args.notebook_path ?? ''))))
       .split(sep)
       .join('/')
       .replace(/^\.claude\/worktrees\/[^/]+\//i, '');
     // Comparaisons insensibles à la casse (Windows et macOS : « .GIT/hooks » est « .git/hooks »).
     const bas = chemin.toLowerCase();
+    if (bas === 'plan/autorisations.md') return 'Journal des autorisations : écrit seulement par npm run autorisation:executer.';
     if (/^(\.git|\.claude|\.vscode)\//.test(bas) || bas === '.git')
       return `Réglages de l'agent ou du dépôt : ${chemin}. Réservés à un humain ; demandez à l'utilisateur de faire la modification.`;
     const protege =
@@ -385,7 +489,7 @@ export function decision(entree, racine = process.cwd()) {
     if (bas.startsWith('node_modules/.cache/kit-socle/'))
       return `Fichier réservé : ${chemin}. La note du dernier contrôle complet n'est écrite que par « npm run check:tache » après un contrôle réussi.`;
     if (protege) {
-      return `Fichier protégé (garde-fou) : ${chemin}. Ne le modifiez pas : inscrivez la demande dans plan/GARDE-FOUS.md (« - \`${chemin}\` : raison ») et demandez à l'utilisateur de faire la modification, puis de la valider (résumé : npm run garde-fous:resume ; phrase « je valide les garde-fous CODE : motif » dans le chat, demande de fusion GitHub ou npm run garde-fous:valider).`;
+      return `Fichier protégé (garde-fou) : ${chemin}. Ne le modifiez pas : inscrivez la demande dans plan/GARDE-FOUS.md (« - \`${chemin}\` : raison ») et proposez la modification exacte (npm run autorisation:proposer -- modifier ${chemin} --avec <fichier> --raison "…") ou demandez à l'utilisateur de la faire, puis de la valider (résumé : npm run garde-fous:resume ; phrase « je valide les garde-fous CODE : motif » dans le chat, demande de fusion GitHub ou npm run garde-fous:valider).`;
     }
   }
   return null;

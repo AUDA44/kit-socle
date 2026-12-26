@@ -8,7 +8,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nomDepot, refus as refusGithub } from './garde-fous-github.mjs';
-import { DUREE_TICKET_MS, FICHIER_TICKET, confirmerDepuisChat, controlerTicket, refusValiderCi, valider, verifier } from './garde-fous.mjs';
+import { DUREE_TICKET_MS, cheminTicket, confirmerDepuisChat, controlerTicket, refusValiderCi, valider, verifier } from './garde-fous.mjs';
+import { coffreDe } from './coffre.mjs';
 import { codeValide, importsRelatifs } from './code-valide.mjs';
 import { decision } from './garde-claude.mjs';
 import { lirePhrase, motifDe, refusEntree, traiter } from './garde-validation.mjs';
@@ -32,7 +33,14 @@ beforeEach(() => {
   ecrire('plan/GARDE-FOUS.md', '# Garde-fous\n\n## Demandes en attente\n\n_(aucune)_\n');
   valider(racine, 'initial');
 });
-afterEach(() => rmSync(racine, { recursive: true, force: true }));
+afterEach(() => {
+  rmSync(coffreDe(racine), { recursive: true, force: true });
+  rmSync(racine, { recursive: true, force: true });
+});
+const ecrireTicket = (contenu) => {
+  mkdirSync(coffreDe(racine), { recursive: true });
+  writeFileSync(cheminTicket(racine), contenu);
+};
 const phrase = (motif) => `je valide les garde-fous ${codeEtat(racine)} : ${motif}`;
 
 describe('phrase de validation dans le chat (hook UserPromptSubmit)', () => {
@@ -55,7 +63,7 @@ describe('phrase de validation dans le chat (hook UserPromptSubmit)', () => {
       expect(traiter(racine, phrase(m)), m).toMatch(/refus ou à une condition/);
     expect(traiter(racine, 'je valide les garde-fous 000000 : mise à jour du kit')).toMatch(/ne correspond pas à l’état actuel/);
     expect(traiter(racine, 'je valide les garde-fous : mise à jour du kit')).toMatch(/non reconnue/);
-    expect(existsSync(join(racine, FICHIER_TICKET))).toBe(false);
+    expect(existsSync(cheminTicket(racine))).toBe(false);
   });
 
   it('entrée du hook : événement UserPromptSubmit et journal de conversation hors du projet exigés', () => {
@@ -84,19 +92,19 @@ describe('phrase de validation dans le chat (hook UserPromptSubmit)', () => {
 
   it('aucune demande en attente : aucun ticket', () => {
     expect(traiter(racine, 'je valide les garde-fous ABCDEF : rien')).toMatch(/aucun garde-fou n’est en attente/);
-    expect(existsSync(join(racine, FICHIER_TICKET))).toBe(false);
+    expect(existsSync(cheminTicket(racine))).toBe(false);
   });
 
   it('ticket lié à l’état exact, consommé une fois, puis validation et historique', () => {
     ecrire('tools/budget.mjs', 'console.log(2)\n');
     demande('tools/budget.mjs');
     expect(traiter(racine, phrase('mise à jour du kit'))).toMatch(/npm run garde-fous:confirmer/);
-    const ticket = JSON.parse(readFileSync(join(racine, FICHIER_TICKET), 'utf8'));
+    const ticket = JSON.parse(readFileSync(cheminTicket(racine), 'utf8'));
     expect(ticket.demandes).toEqual(['tools/budget.mjs (modifié)']);
     const { ecarts, erreur } = confirmerDepuisChat(racine);
     expect(erreur).toBeUndefined();
     expect(ecarts.map((e) => e.fichier)).toEqual(['tools/budget.mjs']);
-    expect(existsSync(join(racine, FICHIER_TICKET))).toBe(false);
+    expect(existsSync(cheminTicket(racine))).toBe(false);
     expect(verifier(racine, { strict: true }).erreurs).toEqual([]);
     expect(readFileSync(join(racine, 'plan/GARDE-FOUS.md'), 'utf8')).toContain('mise à jour du kit (validé dans le chat)');
     // Une seconde fois : plus de ticket.
@@ -116,9 +124,9 @@ describe('phrase de validation dans le chat (hook UserPromptSubmit)', () => {
     expect(confirmerDepuisChat(racine).erreur).toMatch(/ont changé depuis la phrase/);
     expect(verifier(racine, { strict: true }).erreurs.length).toBeGreaterThan(0);
     // Ticket écrit à la main avec un état inventé : refusé.
-    ecrire(FICHIER_TICKET, JSON.stringify({ cree: new Date().toISOString(), motif: 'faux ticket', etat: 'abc', demandes: [] }));
+    ecrireTicket(JSON.stringify({ cree: new Date().toISOString(), motif: 'faux ticket', etat: 'abc', demandes: [] }));
     expect(controlerTicket(racine).erreur).toMatch(/ont changé/);
-    ecrire(FICHIER_TICKET, '{ illisible');
+    ecrireTicket('{ illisible');
     expect(controlerTicket(racine).erreur).toMatch(/illisible/);
   });
 
@@ -138,7 +146,7 @@ describe('phrase de validation dans le chat (hook UserPromptSubmit)', () => {
       });
     // Lancé à la main par l'agent (entrée sans journal) : ignoré.
     expect(lancer(phrase('essai du hook'), {}).stdout).toMatch(/ignorée/);
-    expect(existsSync(join(racine, FICHIER_TICKET))).toBe(false);
+    expect(existsSync(cheminTicket(racine))).toBe(false);
     const ordinaire = lancer('Bonjour, on continue ?');
     expect(ordinaire.status).toBe(0);
     expect(ordinaire.stdout).toBe('');
@@ -146,21 +154,21 @@ describe('phrase de validation dans le chat (hook UserPromptSubmit)', () => {
     rmSync(dehors, { recursive: true, force: true });
     expect(validation.status).toBe(0);
     expect(validation.stdout).toMatch(/captée par le hook/);
-    expect(existsSync(join(racine, FICHIER_TICKET))).toBe(true);
+    expect(existsSync(cheminTicket(racine))).toBe(true);
     expect(spawnSync(process.execPath, [join(OUTILS, 'garde-validation.mjs')], { input: '{ pas du json', encoding: 'utf8' }).status).toBe(
       0,
     );
   });
 
   it('chaîne de validation différente du kit (ou sans référence) : la ligne de commande refuse, ticket intact', () => {
-    for (const f of ['garde-fous.mjs', 'principal.mjs', 'resume-garde-fous.mjs', 'garde-validation.mjs', 'code-valide.mjs'])
+    for (const f of ['garde-fous.mjs', 'coffre.mjs', 'principal.mjs', 'resume-garde-fous.mjs', 'garde-validation.mjs', 'code-valide.mjs'])
       ecrire(`tools/${f}`, readFileSync(join(OUTILS, f), 'utf8'));
     demande('tools/garde-fous.mjs');
     traiter(racine, phrase('outils changés'));
     const r = spawnSync(process.execPath, [join(racine, 'tools/garde-fous.mjs'), '--confirmer'], { encoding: 'utf8' });
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/diffère.*au terminal/);
-    expect(existsSync(join(racine, FICHIER_TICKET))).toBe(true);
+    expect(existsSync(cheminTicket(racine))).toBe(true);
   });
 
   it('un code du projet qui cite le ticket est refusé (l’agent ne peut pas l’écrire par un test)', () => {
@@ -288,7 +296,6 @@ describe('agent : aucune validation par des commandes ordinaires (relecture séc
     'git reset',
     'git reset -- src/a.ts',
     'gh api repos/o/r/pulls',
-    'gh pr create --fill',
     'node tools/budget.mjs',
     'node --version',
     'echo x > /tmp/sortie.txt',
@@ -337,6 +344,7 @@ describe('--valider-ci : seulement dans le workflow « Valider les garde-fous »
   it('la ligne de commande refuse hors du workflow, sans rien écrire', () => {
     const verrou = readFileSync(join(racine, 'garde-fous.lock.json'), 'utf8');
     ecrire('tools/garde-fous.mjs', readFileSync(join(OUTILS, 'garde-fous.mjs'), 'utf8'));
+    ecrire('tools/coffre.mjs', readFileSync(join(OUTILS, 'coffre.mjs'), 'utf8'));
     ecrire('tools/principal.mjs', readFileSync(join(OUTILS, 'principal.mjs'), 'utf8'));
     const env = { ...process.env };
     for (const k of Object.keys(ci)) delete env[k];
@@ -423,7 +431,7 @@ describe('workflow et réglages livrés', () => {
     expect(yml).toContain('node tools/garde-fous.mjs --valider-ci "$MOTIF"');
     expect(yml).not.toMatch(/git push origin (main|HEAD:main)/);
   });
-  it('le hook UserPromptSubmit est déclaré et le ticket n’est jamais versionné', () => {
+  it('le hook UserPromptSubmit est déclaré', () => {
     const reglages = JSON.parse(readFileSync(join(KIT, '.claude/settings.json'), 'utf8'));
     expect(JSON.stringify(reglages.hooks.UserPromptSubmit)).toContain('tools/garde-validation.mjs');
     // Le garde de l'agent est aussi appelé pour les outils qui programment un tour ou envoient un message.
@@ -431,12 +439,16 @@ describe('workflow et réglages livrés', () => {
     for (const outil of ['Bash', 'Write', 'CronCreate', 'ScheduleWakeup', 'mcp__claude-code-remote__send_later', 'SendMessage'])
       expect(matcher.test(outil), outil).toBe(true);
     expect(matcher.test('Read')).toBe(false);
-    expect(readFileSync(join(KIT, '.gitignore'), 'utf8')).toContain(FICHIER_TICKET);
   });
-  it('git ignore le ticket dans un vrai dépôt', () => {
-    execFileSync('git', ['init', '-q'], { cwd: racine });
-    ecrire('.gitignore', readFileSync(join(KIT, '.gitignore'), 'utf8'));
-    ecrire(FICHIER_TICKET, '{}');
-    expect(spawnSync('git', ['check-ignore', FICHIER_TICKET], { cwd: racine }).status).toBe(0);
+  it('ticket hors du projet : posé dans le dépôt ou dans une copie, il ne vaut rien (v24.9)', () => {
+    ecrire('tools/budget.mjs', 'console.log(2)\n');
+    demande('tools/budget.mjs');
+    traiter(racine, phrase('mise à jour du kit'));
+    const contenu = readFileSync(cheminTicket(racine), 'utf8');
+    rmSync(cheminTicket(racine));
+    ecrire('.claude/validation-garde-fous.json', contenu);
+    expect(controlerTicket(racine).erreur).toMatch(/aucun ticket/);
+    expect(cheminTicket(racine).startsWith(racine)).toBe(false);
+    expect(coffreDe(join(racine, 'copie'))).not.toBe(coffreDe(racine));
   });
 });

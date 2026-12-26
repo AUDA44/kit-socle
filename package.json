@@ -45,6 +45,8 @@
     "garde-fous": "node tools/garde-fous.mjs",
     "garde-fous:resume": "node tools/resume-garde-fous.mjs",
     "garde-fous:confirmer": "node tools/garde-fous.mjs --confirmer",
+    "autorisation:proposer": "node tools/autorisation.mjs proposer",
+    "autorisation:executer": "node tools/autorisation.mjs executer",
     "garde-fous:github": "node tools/garde-fous-github.mjs",
     "module-optionnel": "node tools/module-optionnel.mjs",
     "demarrer": "node tools/demarrer.mjs",
@@ -127,6 +129,7 @@
     "unzipper": "0.12.5",
     "vitest": "4.1.12",
     "qs": "6.16.1",
+    "postcss-selector-parser": "6.1.6",
     "uuid": "11.1.1",
     "@stryker-mutator/core": {
       "minimatch": "11.0.19"

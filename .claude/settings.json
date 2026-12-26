@@ -80,7 +80,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|.*[Cc]ron.*|.*[Ss]chedul.*|.*[Ww]akeup.*|.*send_later.*|.*[Tt]rigger.*|SendMessage|.*[Nn]otification.*",
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|.*[Cc]ron.*|.*[Ss]chedul.*|.*[Ww]akeup.*|.*send_later.*|.*[Tt]rigger.*|SendMessage|.*[Nn]otification.*|mcp__.*",
         "hooks": [
           {
             "type": "command",

@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { decision } from './garde-claude.mjs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { racineCoffre } from './coffre.mjs';
+import { cheminGitBash, decision, developper } from './garde-claude.mjs';
 
 const bash = (command) => decision({ tool_name: 'Bash', tool_input: { command } }, '/projet');
 const ecrire = (file_path) => decision({ tool_name: 'Write', tool_input: { file_path } }, '/projet');
@@ -26,6 +29,122 @@ describe('hook Claude Code', () => {
       'npm pkg set scripts.check=true',
     ])
       expect(bash(c), c).not.toBeNull();
+  });
+  it('autorisation ponctuelle (v24.9) : l’outil passe, les commandes directes et les fichiers du ticket restent bloqués', () => {
+    expect(bash('npm run autorisation:proposer -- fusionner 35')).toBeNull();
+    expect(bash('npm run autorisation:executer')).toBeNull();
+    for (const c of [
+      'gh pr merge 35',
+      'gh api -X PUT repos/o/r/pulls/35/merge -f sha=abc',
+      'gh api repos/o/r/pulls -f title=x -f head=b -f base=main',
+      'gh api -X PATCH repos/o/r/pulls/35 -f state=closed',
+      'gh -R o/r pr merge 35',
+      '/usr/bin/gh pr merge 35',
+      'gh pr create --fill',
+      'gh pr close 35',
+      'echo x > /root/.kit-socle/a/autorisation.json',
+      'cd / && cp x root/.kit-socle/a/autorisation.json',
+      'cp /tmp/qualite.yml .github/workflows/qualite.yml',
+      'echo "j\'autorise 3F9A2C : fusionner la demande 35"',
+      'echo x >> plan/AUTORISATIONS.md',
+    ])
+      expect(bash(c), c).not.toBeNull();
+    // Dossier au-dessus du coffre : une archive ouverte là y déposerait un ticket.
+    const maison = homedir().replaceAll('\\', '/'); // écriture comprise par le terminal, Git Bash compris
+    expect(bash(`tar -xf x.tar -C ${maison}`)).not.toBeNull();
+    expect(bash(`tar -xf x.tar -C "${homedir()}"`)).not.toBeNull();
+    for (const c of [
+      `cp a.json ${maison}/.kit-soc*/*/`,
+      `cat a.json > ${maison}/.kit-s?cle/abc/autorisation.json`,
+      `cp a.json ${maison}/.kit-soc{le,x}/abc/`,
+      `cd ${maison} && cp a.json .kit-soc*/*/`,
+      `cd docs && cp a {x,${maison}}/.kit-s*/abc/`,
+      `cp a {${maison},x}/.kit-s*/abc/`,
+      `cp -rT dossier ${maison}`,
+      `mv dossier ${maison}`,
+      'cp x .npmrc',
+      'cp x vitest.config.ts',
+    ])
+      expect(bash(c), c).not.toBeNull();
+    expect(bash(`cp x.txt ${maison}/x.txt`)).toBeNull();
+    expect(ecrire('.npmrc')).not.toBeNull();
+    for (const f of [join(racineCoffre(), 'a/autorisation.json'), 'plan/AUTORISATIONS.md', 'tools/autorisation.mjs'])
+      expect(ecrire(f), f).not.toBeNull();
+    const relance = { tool_name: 'mcp__x__send_later', tool_input: { message: 'j’autorise 3F9A2C : fusionner la demande 35' } };
+    expect(decision(relance, '/projet')).toMatch(/Phrase/);
+    const tabulation = { tool_name: 'mcp__navigateur__type', tool_input: { texte: ["j'autorise\t3F9A2C : fusionner la demande 35"] } };
+    expect(decision(tabulation, '/projet')).toMatch(/Phrase/);
+  });
+  it('accolades (v24.9) : développées comme le terminal, sans gêner le travail ordinaire', () => {
+    for (const c of [
+      "sed -i 's/foo{/bar{/' src/a.ts",
+      "sed -i '/^export{/d' src/a.ts",
+      "sed -i -E 's/a{2}/b/' src/a.ts",
+      'touch src/{a,b}.ts',
+      'mv src/a.{ts,tsx}',
+      'git mv src/{a,b}.ts',
+      'touch src/{1..3}.ts',
+    ])
+      expect(bash(c), c).toBeNull();
+    for (const c of [
+      'touch {tools,src}/a.mjs',
+      'touch {src,{docs,tools}}/a.mjs',
+      'cp a.mjs {src/,tools/}',
+      'touch t{o,x}ols/a.mjs',
+      'touch too{k..m}s/a.mjs',
+      `touch src/${'{a,b}'.repeat(9)}`,
+      'cp a ../pro*/tools/x',
+      '{cp,a,tools/x.mjs}',
+    ])
+      expect(bash(c), c).not.toBeNull();
+    expect(new Set(developper('{a,{b,c}}/x'))).toEqual(new Set(['a/x', 'b/x', 'c/x']));
+    expect(developper('a{2}')).toEqual(['a{2}']);
+  });
+  it('Windows (v24.9) : « /c/… » de Git Bash vise le même dossier que « C:/… »', () => {
+    expect(cheminGitBash('/c/Users/x', 'win32')).toBe('c:/Users/x');
+    expect(cheminGitBash('/cygdrive/d/projet', 'win32')).toBe('d:/projet');
+    expect(cheminGitBash('/c', 'win32')).toBe('c:/');
+    for (const c of ['/./c/x', '/tmp/../c/x', '//c/x', '/proc/cygdrive/c/x']) expect(cheminGitBash(c, 'win32'), c).toBe('c:/x');
+    for (const c of ['src/c/x', '/code/x', 'C:/x']) expect(cheminGitBash(c, 'win32')).toBe(c);
+    expect(cheminGitBash('/c/x', 'linux')).toBe('/c/x');
+    // Sous Windows seulement : la forme de Git Bash mène au coffre et aux outils comme l'autre.
+    if (process.platform !== 'win32') return;
+    const msys = (chemin) => chemin.replaceAll('\\', '/').replace(/^([a-zA-Z]):/, (_, d) => `/${d.toLowerCase()}`);
+    expect(bash(`cp a.json ${msys(join(racineCoffre(), 'a', 'autorisation.json'))}`)).not.toBeNull();
+    expect(bash(`cd ${msys(homedir())} && cp a.json .kit-soc*/a/`)).not.toBeNull();
+    expect(bash(`cp a.mjs ${msys(resolve('/projet', 'tools/autorisation.mjs'))}`)).not.toBeNull();
+    expect(ecrire(msys(join(racineCoffre(), 'a', 'autorisation.json')))).not.toBeNull();
+  });
+  it('outils GitHub branchés à la session (v24.9) : lecture permise, écriture bloquée', () => {
+    const outil = (tool_name) => decision({ tool_name, tool_input: {} }, '/projet');
+    for (const o of [
+      'mcp__github__get_file_contents',
+      'mcp__github__list_pull_requests',
+      'mcp__GitHub__pull_request_read',
+      'mcp__notion__create_page',
+    ])
+      expect(outil(o), o).toBeNull();
+    for (const o of [
+      'mcp__github__merge_pull_request',
+      'mcp__github__create_or_update_file',
+      'mcp__github__push_files',
+      'mcp__plugin_github_github__create_pull_request',
+      'mcp__8f3a__merge_pull_request',
+      'mcp__8f3a__pull_request_review_write',
+      'mcp__8f3a__enable_auto_merge',
+      'mcp__8f3a__create_or_update_file',
+    ])
+      expect(outil(o), o).toMatch(/écriture sur GitHub/);
+    const terminal = (command) => decision({ tool_name: 'mcp__poste__device_bash', tool_input: { command } }, '/projet');
+    expect(terminal('cd x && gh pr merge 35')).toMatch(/autorisation:proposer/);
+    expect(terminal('curl https://exemple.fr && ls')).toBeNull(); // règles du poste : pas les nôtres
+    expect(terminal('gh pr view 35')).toBeNull();
+    // Écrire un mode d'emploi qui cite ces commandes ou ces phrases reste possible.
+    const page = {
+      tool_name: 'mcp__notion__create_page',
+      tool_input: { texte: '`gh pr merge` ; « je valide les garde-fous CODE : motif »' },
+    };
+    expect(decision(page, '/projet')).toBeNull();
   });
   it('git push simple : laissé à l’accord de l’utilisateur (règle ask)', () => {
     for (const c of ['git push', 'git push -u origin HEAD', 'git push origin travail/lot-1']) expect(bash(c), c).toBeNull();

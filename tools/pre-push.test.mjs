@@ -35,7 +35,8 @@ describe('avertissement avant envoi (v24.7)', () => {
   it('prévient si un garde-fou n’est pas validé, et n’empêche jamais l’envoi', () => {
     const d = depot();
     mkdirSync(join(d, 'tools'));
-    for (const f of ['pre-push.mjs', 'principal.mjs', 'garde-fous.mjs']) cpSync(join(import.meta.dirname, f), join(d, 'tools', f));
+    for (const f of ['pre-push.mjs', 'principal.mjs', 'coffre.mjs', 'garde-fous.mjs'])
+      cpSync(join(import.meta.dirname, f), join(d, 'tools', f));
     mkdirSync(join(d, '.github', 'workflows'), { recursive: true });
     writeFileSync(join(d, '.github', 'workflows', 'qualite.yml'), 'name: Qualité\n');
     writeFileSync(join(d, 'package.json'), '{}');

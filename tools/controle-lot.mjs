@@ -22,7 +22,13 @@ const RAPPORT = join('reports', 'qualite.json');
  * Seuls fichiers qui peuvent changer sans refaire le contrôle : écrits par la relecture ou régénérés par le contrôle
  * lui-même. plan/PROGRESS.md n'y est PAS : les tests du lot le lisent (tests/e2e/lot/routes.ts).
  */
-export const SANS_EFFET = [/^plan\/JOURNAL\.md$/, /^plan\/LECONS\.md$/, /^plan\/relectures\//, /^docs\/conformite\/FICHE-RSE\.md$/];
+export const SANS_EFFET = [
+  /^plan\/JOURNAL\.md$/,
+  /^plan\/LECONS\.md$/,
+  /^plan\/AUTORISATIONS\.md$/,
+  /^plan\/relectures\//,
+  /^docs\/conformite\/FICHE-RSE\.md$/,
+];
 
 /** Contrôles entiers, dans l'ordre. */
 export const ETAPES_LOT = [

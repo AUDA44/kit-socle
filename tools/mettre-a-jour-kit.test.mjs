@@ -10,6 +10,7 @@ import {
   classer,
   comparerVersions,
   declarerGardeFous,
+  sansBlocEnDouble,
   sansImportsEnDouble,
   estSuivi,
   fusionnerJson,
@@ -505,10 +506,46 @@ describe('manifeste et adaptations', () => {
     );
   });
 
+  it('liste coupée par une machine chargée : tout finit inscrit (v24.9)', () => {
+    const racine = mkdtempSync(join(tmpdir(), 'maj-gf-'));
+    dossiers.push(racine);
+    mkdirSync(join(racine, 'tools'));
+    mkdirSync(join(racine, 'plan'));
+    // N'affiche que deux des cinq écarts restants à chaque appel, comme une sortie coupée.
+    writeFileSync(
+      join(racine, 'tools', 'garde-fous.mjs'),
+      "import { readFileSync } from 'node:fs';\nconst t = readFileSync('plan/GARDE-FOUS.md', 'utf8');\n" +
+        "for (const f of ['a', 'b', 'c', 'd', 'e'].filter((x) => !t.split('## Demandes')[1].includes('`' + x + '`')).slice(0, 2))\n" +
+        "  console.error(`[garde-fous] ERREUR ${f} (ajouté) — modification d'un garde-fou non déclarée dans plan/GARDE-FOUS.md`);\n",
+    );
+    writeFileSync(
+      join(racine, 'plan', 'GARDE-FOUS.md'),
+      '# Garde-fous\n\n## Notes\n\n- `a` : maj (ajouté)\n\n## Demandes en attente (v2)\n\n_(aucune)_\n',
+    );
+    expect(declarerGardeFous(racine, 'maj')).toBe(5);
+    expect(readFileSync(join(racine, 'plan', 'GARDE-FOUS.md'), 'utf8').match(/^- `/gm)).toHaveLength(6);
+  });
+
   it('retire les imports identiques en double après une fusion de code', () => {
     const code = Buffer.from("import { a } from './a';\nimport { b } from './b';\nimport { a } from './a';\nconst x = 1;\n");
     expect(sansImportsEnDouble('x.tsx', code).toString()).toBe("import { a } from './a';\nimport { b } from './b';\nconst x = 1;\n");
     expect(sansImportsEnDouble('x.md', code)).toBe(code);
+  });
+
+  it('bloc ajouté à l’identique des deux côtés : gardé une fois, à la place du kit (v24.9)', () => {
+    const b = Buffer.from('a\nfin\n');
+    const bloc = 'if (x) {\n  un();\n  deux();\n}\n';
+    const local = Buffer.from(`a\n${bloc}\nfin\n`);
+    const nouveau = Buffer.from(`a\nb\n\n${bloc}\nfin\n`);
+    const double = Buffer.from(`a\nb\n\n${bloc}\n${bloc}\nfin\n`);
+    expect(sansBlocEnDouble('x.mjs', b, local, nouveau, double).toString()).toBe(nouveau.toString());
+    // Le même bloc voulu à deux endroits différents : gardé aux deux.
+    const loin = Buffer.from(`a\n${bloc}\nautre();\n${bloc}\nfin\n`);
+    expect(sansBlocEnDouble('x.mjs', b, local, nouveau, loin)).toBe(loin);
+    // Deux copies voulues d'un côté, bloc déjà dans l'origine, ou texte : rien ne change.
+    expect(sansBlocEnDouble('x.mjs', b, double, nouveau, double)).toBe(double);
+    expect(sansBlocEnDouble('x.mjs', nouveau, local, nouveau, double)).toBe(double);
+    expect(sansBlocEnDouble('x.md', b, local, nouveau, double)).toBe(double);
   });
 
   it.skipIf(!SOURCES_DU_KIT)(

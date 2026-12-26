@@ -22,6 +22,15 @@ Règle commune à toute application construite avec le kit et à tous les agents
 - Mettre une mesure de durée au milieu d'autres tests. Dans le navigateur, elle va dans `tests/e2e/perf/` (`npm run perf`, lancé seul). Pour un calcul, elle a son propre fichier `<sujet>.performance.test.ts`.
 - Relever une limite de durée pour passer au vert : chercher d'abord ce qui est lent.
 
+## Fusionner sur un contrôle vert
+
+`npm run autorisation:proposer -- fusionner <numéro>` (v24.9) ne propose une fusion que si « Qualité » est vert **et complet** pour le résultat exact de la fusion, depuis moins de 3 jours. Le même contrôle est refait juste avant de fusionner.
+
+- « main a changé depuis le contrôle » : intégrer `main` dans la branche, l'envoyer, attendre le vert. Avec plusieurs demandes prêtes, les fusionner une par une.
+- Une demande qui change un contrôle, un outil de `tools/` ou `scripts/`, un workflow ou la référence des garde-fous (mise à jour du kit, dépendance validée) est toujours fusionnée par l'utilisateur, sur GitHub : elle pourrait sinon fabriquer son propre vert.
+- « aucun contrôle » : GitHub Actions est coupé ou n'a pas démarré. `check:lot` en local ne remplace pas cette preuve ici : l'utilisateur fusionne lui-même s'il le décide.
+- Ne jamais relancer un contrôle dans le seul but d'obtenir un vert : lire d'abord l'échec.
+
 ## Mesures de durée
 
 Un fichier de test qui compare une durée à une limite est reconnu tout seul, à son nom (`performance.test.ts`, `<sujet>.performance.test.ts`) ou à son contenu (`performance.now` et `toBeLessThan`). Il passe après tous les autres tests, un fichier à la fois : la mesure ne dépend plus de ce qui tourne à côté. `node tools/tests-de-duree.mjs --liste` donne la liste.

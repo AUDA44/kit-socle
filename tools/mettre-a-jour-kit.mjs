@@ -332,6 +332,43 @@ export function sansImportsEnDouble(chemin, contenu) {
 }
 
 /**
+ * Bloc ajouté à l'identique par l'application et par le kit (v24.9), au même endroit à une ligne près : la fusion le garde deux
+ * fois, sans conflit. Retire la copie en trop : au moins 3 lignes non vides, absentes de la version d'origine, présentes
+ * une seule fois de chaque côté et deux fois dans le résultat. Entre les deux copies, garde celle placée comme dans le kit.
+ */
+export function sansBlocEnDouble(chemin, base, local, nouveau, contenu) {
+  if (!/\.(m|c)?[jt]sx?$/.test(chemin)) return contenu;
+  const lire = (t) => t.toString('utf8').replace(/\r\n/g, '\n').split('\n');
+  const lignes = lire(contenu);
+  if (lignes.length > 5000) return contenu;
+  const cote = (t) => `\n${lire(t).join('\n')}\n`;
+  const [b, l, n] = [cote(base), cote(local), cote(nouveau)];
+  const fois = (texte, bloc) => texte.split(`\n${bloc}\n`).length - 1;
+  for (let i = 0; i < lignes.length; i++) {
+    if (!lignes[i].trim()) continue;
+    for (let j = i + 3; j < lignes.length; j++) {
+      if (lignes[j] !== lignes[i]) continue;
+      let k = 0;
+      while (i + k < j && j + k < lignes.length && lignes[i + k] === lignes[j + k]) k++;
+      while (k > 0 && !lignes[i + k - 1].trim()) k--;
+      const bloc = lignes.slice(i, i + k);
+      if (bloc.filter((x) => x.trim()).length < 3) continue;
+      // Copies voisines seulement (lignes vides entre elles) : plus loin, le même bloc peut être voulu aux deux endroits.
+      if (lignes.slice(i + k, j).some((x) => x.trim())) continue;
+      const texte = bloc.join('\n');
+      if (fois(b, texte) !== 0 || fois(l, texte) !== 1 || fois(n, texte) !== 1) continue;
+      const sans = (debut) => {
+        const vide = lignes[debut + k] === '' ? 1 : 0; // ligne vide qui suivait la copie
+        return [...lignes.slice(0, debut), ...lignes.slice(debut + k + vide)].join('\n');
+      };
+      const voisin = (debut) => (n.includes(`\n${[...lignes.slice(debut - 1, debut), ...bloc].join('\n')}\n`) ? 1 : 0);
+      return Buffer.from(sans(voisin(j) > voisin(i) ? i : j), 'utf8');
+    }
+  }
+  return contenu;
+}
+
+/**
  * Conflit où l'application n'a fait qu'AJOUTER des lignes juste avant ou juste après un passage que le kit a changé
  * (cas typique : droits d'un module ajoutés par « nouveau-module » à la matrice de test du socle). Chaque conflit est
  * résolu en reportant ces lignes ajoutées sur la version du kit. Renvoie le contenu, ou null si un conflit touche des
@@ -524,13 +561,18 @@ export function classer({ base, nouveau, lireLocal, garder = new Set(), prendre 
     }
     const fusion = fusionTexte(B, L, N);
     const reporte = fusion && fusion.conflits > 0 ? reporterAjouts(B, L, N) : null;
-    if (fusion && fusion.conflits === 0)
-      actions.push({ chemin, action: 'ecrire', contenu: sansImportsEnDouble(chemin, fusion.contenu), type: 'fusionne' });
-    else if (reporte)
+    if (fusion && fusion.conflits === 0) {
+      const fusionne = sansImportsEnDouble(chemin, fusion.contenu);
+      const contenu = sansBlocEnDouble(chemin, B, L, N, fusionne);
+      const detail = contenu === fusionne ? {} : { detail: 'bloc ajouté à l’identique des deux côtés, gardé une fois (à vérifier)' };
+      actions.push({ chemin, action: 'ecrire', contenu, type: 'fusionne', ...detail });
+    }
+    if (fusion && fusion.conflits === 0) continue;
+    if (reporte)
       actions.push({
         chemin,
         action: 'ecrire',
-        contenu: sansImportsEnDouble(chemin, reporte),
+        contenu: sansBlocEnDouble(chemin, B, L, N, sansImportsEnDouble(chemin, reporte)),
         type: 'fusionne',
         detail: 'lignes ajoutées par l’application reportées sur la version du kit (à vérifier)',
         reporte: true,
@@ -642,17 +684,31 @@ function fichiersApplication(racine, kit) {
  * et l'humain valide le tout en une fois. Renvoie le nombre de demandes ajoutées.
  */
 export function declarerGardeFous(racine, motif) {
+  // Jusqu'à ce qu'il ne reste rien : une longue liste pouvait arriver coupée, et ses dernières lignes n'étaient pas inscrites (v24.9).
+  let total = 0;
+  for (let tour = 0; tour < 20; tour++) {
+    const ajoutees = declarerUneFois(racine, motif);
+    if (ajoutees === 0) break;
+    total += ajoutees;
+  }
+  return total;
+}
+
+const enAttente = (texte) => /^## Demandes en attente[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(texte)?.[1] ?? '';
+
+function declarerUneFois(racine, motif) {
   if (!existsSync(join(racine, 'tools', 'garde-fous.mjs'))) return 0;
   const g = spawnSync(process.execPath, ['tools/garde-fous.mjs'], { cwd: racine, encoding: 'utf8' });
   const ecarts = [
     ...`${g.stdout}\n${g.stderr}`.matchAll(/ERREUR (\S+) \((ajouté|modifié|supprimé)\) — modification d'un garde-fou non déclarée/g),
   ];
   if (ecarts.length === 0) return 0;
-  const lignes = [...new Set(ecarts.map((m) => `- \`${m[1]}\` : ${motif} (${m[2]})`))];
   const chemin = join(racine, 'plan', 'GARDE-FOUS.md');
   let texte = existsSync(chemin) ? readFileSync(chemin, 'utf8') : '# Garde-fous\n\n## Demandes en attente\n\n_(aucune)_\n';
+  const lignes = [...new Set(ecarts.map((m) => `- \`${m[1]}\` : ${motif} (${m[2]})`))].filter((l) => !enAttente(texte).includes(`${l}\n`));
+  if (lignes.length === 0) return 0;
   if (!/^## Demandes en attente/m.test(texte)) texte = `${texte.trimEnd()}\n\n## Demandes en attente\n\n_(aucune)_\n`;
-  texte = texte.replace(/(^## Demandes en attente\n)([\s\S]*?)(?=^## |(?![\s\S]))/m, (_, titre, corps) => {
+  texte = texte.replace(/(^## Demandes en attente[^\n]*\n)([\s\S]*?)(?=^## |(?![\s\S]))/m, (_, titre, corps) => {
     const existant = corps.replace('_(aucune)_', '').trim();
     return `${titre}\n${existant ? `${existant}\n` : ''}${lignes.join('\n')}\n\n`;
   });

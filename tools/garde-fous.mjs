@@ -18,6 +18,20 @@ import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync 
 import { join, relative, resolve, sep, dirname } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { coffreDe } from './coffre.mjs';
+
+/**
+ * Réglages absents du kit mais qui passeraient AVANT les siens (v24.9) : .npmrc peut remplacer le shell de « npm run »,
+ * vitest.config.* et vite.config.js l'emportent sur vite.config.ts. Leur ajout se voit donc comme tout garde-fou.
+ */
+export const REGLAGES_CONCURRENTS = [
+  '.npmrc',
+  ...['js', 'mjs', 'cjs', 'mts', 'cts', 'ts'].flatMap((e) =>
+    ['vite', 'vitest', 'playwright', 'eslint', 'prettier'].map((n) => `${n}.config.${e}`),
+  ),
+  ...['js', 'ts', 'json', 'mjs'].map((e) => `vitest.workspace.${e}`),
+  ...['', '.js', '.cjs', '.mjs', '.yml', '.yaml', '.toml'].map((e) => `.prettierrc${e}`),
+].filter((f) => !['vite.config.ts', 'playwright.config.ts', 'eslint.config.js'].includes(f));
 
 /** Ce qui est protégé : fichiers, dossiers (suffixe /) et champs de package.json (package.json#champ). */
 export const PROTEGES = [
@@ -36,6 +50,7 @@ export const PROTEGES = [
   'package.json#controles',
   'package.json#profil',
   'package.json#construction',
+  ...REGLAGES_CONCURRENTS,
   'stryker.config.mjs',
   '.vscode/settings.json',
   '.claude/settings.json',
@@ -87,7 +102,9 @@ export const PROTEGES = [
 export const FICHIER_VERROU = 'garde-fous.lock.json';
 export const FICHIER_DEMANDES = 'plan/GARDE-FOUS.md';
 /** Ticket de validation écrit par le hook garde-validation.mjs (phrase de l'utilisateur dans le chat), jamais versionné. */
-export const FICHIER_TICKET = '.claude/validation-garde-fous.json';
+export const NOM_TICKET = 'validation-garde-fous.json';
+/** Dans le coffre, hors du projet (v24.9) : un ticket posé dans une copie du dépôt ne vaut rien. */
+export const cheminTicket = (racine) => join(coffreDe(racine), NOM_TICKET);
 /** Durée de validité du ticket : 30 minutes. */
 export const DUREE_TICKET_MS = 30 * 60 * 1000;
 
@@ -173,7 +190,7 @@ export function verifier(racine, { strict = false } = {}) {
 
 const DOSSIERS_IGNORES = new Set(['node_modules', '.git', 'dist', 'coverage', 'reports', 'test-results', 'playwright-report', 'variantes']);
 const MOTS_DE_CONTOURNEMENT =
-  /GARDE_FOUS_(VALIDE|HORS_TERMINAL)|--valider|validation-garde-fous|garde-validation|garde-fous\.lock|GITHUB_ACTIONS|scripts\/deployer|tools\/deploiement|hooksPath|--no-verify|controle-complet|controle-lot\.json/i;
+  /GARDE_FOUS_(VALIDE|HORS_TERMINAL)|--valider|validation-garde-fous|garde-validation|\.kit-socle|tools\/(autorisation|coffre)|garde-fous\.lock|GITHUB_ACTIONS|scripts\/deployer|tools\/deploiement|hooksPath|--no-verify|controle-complet|controle-lot\.json/i;
 
 /**
  * Code du projet (hors fichiers protégés) qui cite un mécanisme de contournement : un test écrit par l'agent pourrait,
@@ -364,11 +381,11 @@ export function valider(racine, motif = 'validation manuelle') {
  * Validation dans le chat (v24.4). Le hook UserPromptSubmit (tools/garde-validation.mjs), déclenché par un message du
  * chat, écrit un ticket quand ce message est « je valide les garde-fous CODE : motif », CODE désignant l'état montré
  * par le résumé. Le ticket vaut pour cet état exact, pendant 30 minutes, une seule fois. Par des commandes ordinaires,
- * l'agent ne peut ni l'écrire (.claude/ lui est fermé) ni lancer le hook (garde-claude.mjs) ; tout code du projet qui
+ * l'agent ne peut ni l'écrire (le coffre lui est fermé, tools/coffre.mjs) ni lancer le hook (garde-claude.mjs) ; tout code du projet qui
  * cite le ticket ou le hook est refusé. Un agent qui exécute du code arbitraire reste hors de portée (limite assumée).
  */
 export function controlerTicket(racine, maintenant = Date.now()) {
-  const chemin = join(racine, FICHIER_TICKET);
+  const chemin = cheminTicket(racine);
   if (!existsSync(chemin))
     return { erreur: 'aucun ticket : l’utilisateur doit écrire lui-même dans le chat « je valide les garde-fous CODE : motif ».' };
   let ticket;
@@ -406,7 +423,7 @@ export function confirmerDepuisChat(racine, maintenant = Date.now()) {
   if (erreur) return { erreur };
   const bloquant = erreursHorsDemandes(racine);
   if (bloquant) return { erreur: bloquant };
-  rmSync(join(racine, FICHIER_TICKET), { force: true });
+  rmSync(cheminTicket(racine), { force: true });
   const ecarts = valider(racine, `${ticket.motif.trim()} (validé dans le chat)`);
   return { ecarts, ticket };
 }
@@ -543,10 +560,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.error(
         `[garde-fous] ${erreurs.length} écart(s). Un garde-fou ne se modifie qu'avec une demande dans ${FICHIER_DEMANDES}, validée par un humain : résumé « npm run garde-fous:resume », puis phrase « je valide les garde-fous CODE : motif » dans le chat, demande de fusion GitHub (npm run garde-fous:github) ou « npm run garde-fous:valider » au terminal.`,
       );
-      process.exit(1);
+      // Pas de process.exit ici : sur une machine chargée, il coupait la fin d'une longue liste lue par un autre outil (v24.9).
+      process.exitCode = 1;
+    } else {
+      console.log(
+        `[garde-fous] OK${avertissements.length ? ` (${avertissements.length} demande(s) en attente de validation humaine)` : ''}.`,
+      );
     }
-    console.log(
-      `[garde-fous] OK${avertissements.length ? ` (${avertissements.length} demande(s) en attente de validation humaine)` : ''}.`,
-    );
   }
 }

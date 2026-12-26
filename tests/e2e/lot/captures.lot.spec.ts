@@ -22,6 +22,15 @@ test.beforeEach(() => {
   );
 });
 
+// Sur GitHub, une référence absente fait échouer le test, mais à la fin seulement (v24.9) : toutes les références manquantes
+// sont créées en un passage, au lieu d'un passage de contrôle par écran.
+function refuserLesAbsentes(absentes: string[]) {
+  if (process.env.CI && absentes.length)
+    throw new Error(
+      `${absentes.length} capture(s) de référence absente(s) en intégration continue (créées dans l'artefact « qualite », à ajouter au dépôt) :\n${absentes.join('\n')}`,
+    );
+}
+
 for (const c of CAPTURES) {
   test(`Capture : ${c.nom}`, async ({ page }, info) => {
     await ouvrirAvecApparence(page, c.theme, c.mode);
@@ -35,10 +44,7 @@ for (const c of CAPTURES) {
         mask: [page.locator('time, [data-capture-masque]')],
       });
       info.annotations.push({ type: 'référence créée', description: `${reference} — à committer` });
-      if (process.env.CI)
-        throw new Error(
-          `Capture de référence absente en intégration continue : ${reference} (créée dans l'artefact « qualite », à ajouter au dépôt).`,
-        );
+      refuserLesAbsentes([reference]);
       return;
     }
     await expect(page).toHaveScreenshot(`${c.nom}.png`, {
@@ -57,6 +63,7 @@ test('Captures : tous les écrans', async ({ page }, info) => {
   const routes = await routesDeLApplication(page);
   // Limite proportionnelle au nombre d'écrans (v24.7) : fixe, elle finissait dépassée sur une grande application.
   test.setTimeout(60_000 + routes.length * 6_000);
+  const absentes: string[] = [];
   for (const route of routes) {
     if (route === '#/') continue; // déjà couvert ci-dessus
     await page.evaluate((r) => (window.location.hash = r), route);
@@ -68,22 +75,23 @@ test('Captures : tous les écrans', async ({ page }, info) => {
       mkdirSync(dirname(reference), { recursive: true });
       await page.screenshot({ path: reference, ...options });
       info.annotations.push({ type: 'référence créée', description: `${reference} — à committer` });
-      if (process.env.CI) throw new Error(`Capture de référence absente en intégration continue : ${reference} (à ajouter au dépôt).`);
+      absentes.push(reference);
       continue;
     }
     await expect.soft(page).toHaveScreenshot(nom, { ...options, maxDiffPixelRatio: 0.01 });
   }
+  refuserLesAbsentes(absentes);
 });
 
 // Téléphone et tablette (v24.2) : accueil menu fermé et menu ouvert (tiroir), en thème Classique clair.
-async function capturer(page: Page, info: TestInfo, nom: string) {
+async function capturer(page: Page, info: TestInfo, nom: string, absentes: string[]) {
   const reference = info.snapshotPath(nom);
   const options = { animations: 'disabled' as const, scale: 'css' as const, mask: [page.locator('time, [data-capture-masque]')] };
   if (!existsSync(reference) && info.config.updateSnapshots !== 'all') {
     mkdirSync(dirname(reference), { recursive: true });
     await page.screenshot({ path: reference, ...options });
     info.annotations.push({ type: 'référence créée', description: `${reference} — à committer` });
-    if (process.env.CI) throw new Error(`Capture de référence absente en intégration continue : ${reference} (à ajouter au dépôt).`);
+    absentes.push(reference);
     return;
   }
   await expect.soft(page).toHaveScreenshot(nom, { ...options, maxDiffPixelRatio: 0.01 });
@@ -102,10 +110,12 @@ test.describe('Captures : téléphone et tablette', () => {
       test.use({ viewport: { width: format.largeur, height: format.hauteur } });
       test(`Capture : ${format.nom}, menu fermé puis ouvert`, async ({ page }, info) => {
         await ouvrirAvecApparence(page, 'classique', 'clair');
-        await capturer(page, info, `${format.nom}-menu-ferme.png`);
+        const absentes: string[] = [];
+        await capturer(page, info, `${format.nom}-menu-ferme.png`, absentes);
         await page.getByTestId('ouvrir-menu').click();
         await page.getByTestId('menu-tiroir').waitFor();
-        await capturer(page, info, `${format.nom}-menu-ouvert.png`);
+        await capturer(page, info, `${format.nom}-menu-ouvert.png`, absentes);
+        refuserLesAbsentes(absentes);
       });
     });
   }

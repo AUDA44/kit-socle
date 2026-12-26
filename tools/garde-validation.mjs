@@ -2,14 +2,16 @@
 // Claude Code le lance sur chaque message envoyé dans le chat, avant que l'agent le lise. Quand le message est la seule
 // ligne « je valide les garde-fous CODE : motif », où CODE est le code à 6 caractères affiché par le résumé
 // (npm run garde-fous:resume) pour l'état exact des garde-fous, il écrit un ticket à usage unique
-// (.claude/validation-garde-fous.json), lié à cet état et valable 30 minutes ; l'agent lance ensuite
+// (coffre hors du projet, tools/coffre.mjs), lié à cet état et valable 30 minutes ; l'agent lance ensuite
 // « npm run garde-fous:confirmer », qui exige ce ticket. Ne bloque jamais le message (code 0 dans tous les cas).
+// v24.9 : le même hook capte « j'autorise CODE : action » (autorisation ponctuelle, tools/autorisation.mjs).
 // L'agent ne peut pas lancer ce hook lui-même (tools/garde-claude.mjs refuse toute commande qui le cite) ; le hook
 // exige aussi l'entrée envoyée par Claude Code (événement UserPromptSubmit, journal de la conversation hors du projet).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, isAbsolute, sep } from 'node:path';
+import { dirname, relative, resolve, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FICHIER_TICKET, etatGardeFous, verifier } from './garde-fous.mjs';
+import { traiterAutorisation } from './autorisation.mjs';
+import { cheminTicket, etatGardeFous, verifier } from './garde-fous.mjs';
 import { estPrincipal } from './principal.mjs';
 
 /** Phrase de validation, seule dans le message : « je valide les garde-fous 3F9A2C : motif » (casse souple). */
@@ -70,7 +72,7 @@ export function traiter(racine, message, maintenant = new Date()) {
     etat,
     demandes: ecarts.map((e) => `${e.fichier} (${e.nature})`),
   };
-  const chemin = join(racine, FICHIER_TICKET);
+  const chemin = cheminTicket(racine);
   mkdirSync(dirname(chemin), { recursive: true });
   writeFileSync(chemin, `${JSON.stringify(ticket, null, 2)}\n`);
   return `[garde-fous] Validation par l’utilisateur captée par le hook (${ecarts.length} demande(s), code ${lu.code}, motif « ${lu.motif} », valable 30 minutes pour cet état exact). Lancer maintenant « npm run garde-fous:confirmer », sans rien modifier avant.`;
@@ -82,10 +84,10 @@ if (estPrincipal(import.meta.url)) {
     const racine = process.env.CLAUDE_PROJECT_DIR ?? resolve(fileURLToPath(import.meta.url), '..', '..');
     const refus = refusEntree(entree, racine);
     const texte = refus
-      ? /je\s+valide\s+les\s+garde/i.test(String(entree.prompt ?? ''))
-        ? `[garde-fous] Phrase de validation ignorée (${refus}) : aucun ticket créé.`
+      ? /je\s+valide\s+les\s+garde|autorise\s+[0-9a-f]{6}/i.test(String(entree.prompt ?? ''))
+        ? `[garde-fous] Phrase de validation ou d’autorisation ignorée (${refus}) : aucun ticket créé.`
         : null
-      : traiter(racine, entree.prompt);
+      : (traiter(racine, entree.prompt) ?? traiterAutorisation(racine, entree.prompt));
     if (texte) console.log(texte);
   } catch (erreur) {
     // Jamais de blocage du message de l'utilisateur ; l'agent saura que la validation n'a pas été captée.

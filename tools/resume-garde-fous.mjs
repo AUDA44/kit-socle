@@ -45,6 +45,8 @@ export const CHAINE_VALIDATION = [
   'tools/principal.mjs',
   'tools/code-valide.mjs',
   'tools/mettre-a-jour-kit.mjs',
+  'tools/autorisation.mjs',
+  'tools/coffre.mjs',
   '.github/workflows/valider-garde-fous.yml',
 ];
 
