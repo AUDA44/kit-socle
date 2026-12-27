@@ -986,7 +986,7 @@ export async function principal(args, racine = process.cwd(), executer = (c, a) 
         conflits ? 'Conflits à arbitrer d’abord : installations reportées (relancez npm install ensuite).' : '',
         'Reste à faire par vous :',
         conflits ? '0. Arbitrer les fichiers listés (voir .kit/conflits/), puis supprimer .kit/conflits/.' : '',
-        `1. Garde-fous changés : ${demandes} demande(s) inscrite(s) dans plan/GARDE-FOUS.md ; résumé : npm run garde-fous:resume ; validation par l'utilisateur : phrase « je valide les garde-fous CODE : Mise à jour du kit ${de} → ${vers} » dans le chat (Claude Code, claude.ai), ou demande de fusion GitHub (npm run garde-fous:github), ou npm run garde-fous:valider au terminal`,
+        `1. Garde-fous changés : ${demandes} demande(s) inscrite(s) dans plan/GARDE-FOUS.md ; après le commit, npm run garde-fous:kit les valide s’ils sont identiques au kit publié (accord simple) ; sinon npm run garde-fous:resume dit comment les faire valider`,
         '2. npm run check:lot, corrections jusqu’au vert, puis commit ; en cas d’échec : corriger, ou revenir en arrière (git restore . && git clean -fd).',
       ]
         .filter(Boolean)

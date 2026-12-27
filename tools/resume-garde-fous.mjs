@@ -11,6 +11,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { codeValide } from './code-valide.mjs';
+import { phraseCaptable } from './coffre.mjs';
 import { demandesEnAttente, etatGardeFous, verifier } from './garde-fous.mjs';
 import { estPrincipal } from './principal.mjs';
 
@@ -26,6 +27,7 @@ export const SENSIBLES = [
   'tools/mettre-a-jour-kit.mjs',
   'package.json#scripts',
   'package.json#overrides',
+  'config/accord.json',
   '.gitignore',
 ];
 export const estSensible = (fichier) => SENSIBLES.includes(fichier) || fichier.startsWith('.github/workflows/');
@@ -47,6 +49,8 @@ export const CHAINE_VALIDATION = [
   'tools/mettre-a-jour-kit.mjs',
   'tools/autorisation.mjs',
   'tools/coffre.mjs',
+  'tools/accord.mjs',
+  'tools/kit-publie.mjs',
   '.github/workflows/valider-garde-fous.yml',
 ];
 
@@ -117,7 +121,7 @@ const echapper = (t) => String(t).replace(/\|/g, '\\|');
 const NATURE = { ajouté: 'ajouté', modifié: 'modifié', supprimé: 'supprimé' };
 
 /** Résumé en Markdown (GitHub, chat). */
-export function rediger(lignes, { version = null, code = null, amorcage = false, zip = null } = {}) {
+export function rediger(lignes, { version = null, code = null, amorcage = false, zip = null, simple = false, captable = true } = {}) {
   const identiques = lignes.filter((l) => l.comparaison === 'identique');
   const differents = lignes.filter((l) => l.comparaison === 'different');
   const sansRef = lignes.filter((l) => l.comparaison === 'sans-reference');
@@ -172,11 +176,20 @@ export function rediger(lignes, { version = null, code = null, amorcage = false,
       '',
     );
   if (sansRef.length) morceaux.push('## ⚪ Sans référence du kit', '', tableau(sansRef), '');
-  morceaux.push(
-    code
-      ? `Valider : envoyer dans le chat (Claude Code, claude.ai) ce seul message : « **je valide les garde-fous ${code} : motif** » (le code ${code} désigne exactement cet état), ou fusionner la demande de fusion préparée par le workflow GitHub « Valider les garde-fous », ou au terminal « npm run garde-fous:valider "motif" ».`
-      : 'Valider : fusionner la demande de fusion préparée par ce workflow GitHub « Valider les garde-fous », ou dans le chat avec la phrase et le code donnés par « npm run garde-fous:resume », ou au terminal « npm run garde-fous:valider "motif" ».',
-  );
+  const phrase = `dans le chat, avec ce seul message : « **je valide les garde-fous ${code} : motif** » (le code ${code} désigne exactement cet état)`;
+  const github =
+    'par la demande de fusion que prépare le workflow GitHub « Valider les garde-fous » (npm run garde-fous:github, une fois la mise à jour sur la branche principale)';
+  if (!code)
+    morceaux.push(
+      'Valider : fusionner la demande de fusion préparée par ce workflow GitHub « Valider les garde-fous », ou dans le chat avec la phrase et le code donnés par « npm run garde-fous:resume », ou au terminal « npm run garde-fous:valider "motif" ».',
+    );
+  else if (simple && identiques.length === lignes.length)
+    morceaux.push('Valider : npm run garde-fous:kit (comparaison à la version publiée du kit). Rien à demander à l’utilisateur.');
+  else if (captable) morceaux.push(`Valider : ${phrase}, ou ${github}, ou au terminal « npm run garde-fous:valider "motif" ».`);
+  else
+    morceaux.push(
+      `Valider : cette session ne semble pas capter les phrases (aucun message vu par le hook dans ce dossier depuis 24 heures), ne pas en proposer. L’utilisateur valide ${github}, dans une session ouverte directement sur le dépôt, ou au terminal « npm run garde-fous:valider "motif" ».`,
+    );
   return `${morceaux.join('\n')}\n`;
 }
 
@@ -222,6 +235,8 @@ if (estPrincipal(import.meta.url)) {
         code: process.env.GITHUB_ACTIONS === 'true' ? null : codeEtat(racine),
         amorcage: reference?.amorcage ?? false,
         zip: reference?.zip ?? null,
+        simple: (await import('./accord.mjs')).lireAccord(racine).mode === 'simple',
+        captable: phraseCaptable(racine),
       })
     : '# Garde-fous : aucune demande en attente\n\nRien à valider.\n';
   const sortie = args.includes('--sortie') ? args[args.indexOf('--sortie') + 1] : null;

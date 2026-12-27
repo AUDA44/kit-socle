@@ -30,6 +30,16 @@ function json(args) {
   }
 }
 
+/** Demandes en attente sur la branche principale distante ; null si on ne peut pas le savoir. */
+export function enAttenteSurPrincipale(racine) {
+  const git = (...args) => spawnSync('git', args, { cwd: racine, encoding: 'utf8' });
+  if (git('fetch', '--quiet', 'origin', 'main').status !== 0) return null;
+  const r = git('show', 'FETCH_HEAD:plan/GARDE-FOUS.md');
+  if (r.status !== 0) return null;
+  const section = r.stdout.split(/^## /m).find((s) => s.startsWith('Demandes en attente')) ?? '';
+  return [...section.matchAll(/^-\s*`[^`]+`\s*:/gm)].length;
+}
+
 /** Raisons de refuser avant tout lancement. */
 export function refus({ motif, workflow, ghDisponible }) {
   const raisons = [];
@@ -49,6 +59,13 @@ export async function validerParGithub(racine = '.', motif = '', { delaiMs = 240
   if (json(['api', 'repos/{owner}/{repo}/actions/permissions'])?.enabled === false) {
     console.error(
       '[garde-fous:github] GitHub Actions est désactivé pour ce dépôt : la voie GitHub ne peut pas tourner. Validez dans le chat (phrase avec le code du résumé) ou au terminal.',
+    );
+    return 1;
+  }
+  const surMain = enAttenteSurPrincipale(racine);
+  if (surMain === 0) {
+    console.error(
+      '[garde-fous:github] Rien à valider sur la branche principale : ce workflow ne lit qu’elle. Les garde-fous changés sur une branche se valident par « npm run garde-fous:kit » (mise à jour identique au kit publié), par la phrase dans le chat, ou ici après la fusion de la branche.',
     );
     return 1;
   }

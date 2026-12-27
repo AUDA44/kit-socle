@@ -24,10 +24,10 @@ Règle commune à toute application construite avec le kit et à tous les agents
 
 ## Fusionner sur un contrôle vert
 
-`npm run autorisation:proposer -- fusionner <numéro>` (v24.9) ne propose une fusion que si « Qualité » est vert **et complet** pour le résultat exact de la fusion, depuis moins de 3 jours. Le même contrôle est refait juste avant de fusionner.
+`npm run autorisation:proposer -- fusionner <numéro>` (v24.9 ; en accord simple, un « oui » suffit ensuite) ne propose une fusion que si « Qualité » est vert **et complet** pour le résultat exact de la fusion, depuis moins de 3 jours. Le même contrôle est refait juste avant de fusionner.
 
 - « main a changé depuis le contrôle » : intégrer `main` dans la branche, l'envoyer, attendre le vert. Avec plusieurs demandes prêtes, les fusionner une par une.
-- Une demande qui change un contrôle, un outil de `tools/` ou `scripts/`, un workflow ou la référence des garde-fous (mise à jour du kit, dépendance validée) est toujours fusionnée par l'utilisateur, sur GitHub : elle pourrait sinon fabriquer son propre vert.
+- Une demande qui change un contrôle, un outil de `tools/` ou `scripts/`, un workflow ou la référence des garde-fous pourrait fabriquer son propre vert : elle n'est fusionnée par l'agent que si c'est une mise à jour identique au kit publié, vérifiée fichier par fichier (accord simple, v24.10). Sinon, l'utilisateur la fusionne lui-même.
 - « aucun contrôle » : GitHub Actions est coupé ou n'a pas démarré. `check:lot` en local ne remplace pas cette preuve ici : l'utilisateur fusionne lui-même s'il le décide.
 - Ne jamais relancer un contrôle dans le seul but d'obtenir un vert : lire d'abord l'échec.
 

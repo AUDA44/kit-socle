@@ -23,14 +23,19 @@ Règle de construction qui rend tout cela fiable : **ne pas retoucher les fichie
 
 | N° | Qui | Action |
 |---|---|---|
-| 1 | Humain | Déposer le zip de la nouvelle version dans `.kit/arrivee/` (un seul zip ; dossier ignoré par git), sur le poste ou par « Add file › Upload files » sur GitHub. Depuis la v22.3, un seul `kit-socle-application-vXX.zip` posé à la racine convient aussi |
-| 2 | Humain | Dans le chat : « mets à jour le kit » (ou `/mettre-a-jour-kit`) |
+| 1 | Humain | Dans le chat : « mets à jour le kit » (ou `/mettre-a-jour-kit`) |
+| 2 | Agent | `npm run kit:recuperer` (v24.10) : dépose la dernière version publiée dans `.kit/arrivee/`. Sinon, le zip se dépose à la main dans ce dossier (un seul zip ; ignoré par git) ou à la racine |
 | 3 | Agent | Vérifie : dépôt commité, garde-fous verts (`npm run garde-fous`), manifeste présent |
 | 4 | Agent | **Simulation** : `npm run kit:mettre-a-jour` (rien n'est écrit) ; présente le rapport : versions, fichiers ajoutés, remplacés, fusionnés, conflits, dépendances, adaptations |
 | 5 | Humain | Arbitre chaque conflit : **A** garder la version de l'application · **B** prendre celle du kit · **C** fusion à la main ; puis donne son accord |
 | 6 | Agent | `npm run kit:mettre-a-jour -- --appliquer` (avec `--garder <chemin>` / `--prendre <chemin>` selon les arbitrages) ; l'outil enchaîne seul `npm install` (dépendances changées) et `npx playwright install chromium` (Playwright changé), et liste les nouvelles migrations V3, appliquées seulement avec `--migrer` (`--sans-installer` pour ne rien installer) |
 | 7 | Agent | Les garde-fous changés par la mise à jour sont inscrits par l'outil dans `plan/GARDE-FOUS.md` (demandes en attente) : `npm run check:lot`, corrections jusqu'au vert (sans assouplir un contrôle), commit `Kit vX → vY` et envoi (accord de l'utilisateur) |
-| 8 | Humain | Relit le résumé des demandes (`npm run garde-fous:resume`, montré par l'agent) et valide les garde-fous, au choix (v24.4) : en écrivant dans le chat « je valide les garde-fous CODE : Mise à jour du kit vX → vY » (Claude Code, claude.ai : la phrase est captée par un hook avant l'agent, qui lance ensuite `npm run garde-fous:confirmer`) ; en fusionnant la demande de fusion ouverte par le workflow « Valider les garde-fous » (`npm run garde-fous:github`, téléphone compris) ; ou au terminal : `npm run garde-fous:valider "…"`
+| 8 | Agent | **Accord simple** (V1 par défaut, v24.10) : `npm run garde-fous:kit` compare chaque garde-fou changé au zip officiel de la version publiée, et valide si tout est identique (ou exactement fusionné par l'outil). Puis il envoie la branche, ouvre la demande, attend le contrôle vert |
+| 9 | Humain | Répond « oui » à « Fusionner la demande N ? ». C'est tout : rien à faire dans GitHub |
+
+**Accord strict** (V2 et V3 par défaut), ou garde-fou différent du kit : l'utilisateur relit le résumé (`npm run garde-fous:resume`) et valide au choix par la phrase « je valide les garde-fous CODE : motif » (session Claude Code ouverte sur le dépôt), au terminal (`npm run garde-fous:valider "…"`), ou sur GitHub. Sur GitHub, l'ordre compte : fusionner **d'abord** la mise à jour (son contrôle est rouge, c'est normal : il attend la validation), puis `npm run garde-fous:github`, puis fusionner la demande préparée ; le contrôle complet tourne alors sur la branche principale.
+
+Changer de mode : `config/accord.json`, `{ "mode": "simple" }` ou `{ "mode": "strict" }` ; ce fichier est protégé et se valide en mode strict. `"depotKit": "propriétaire/dépôt"` si le kit publié n'est pas dans le dépôt `kit-socle` du même propriétaire.
 
 Retour arrière à tout moment avant le commit : `git restore . && git clean -fd` (le dépôt était propre au départ).
 

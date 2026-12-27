@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { traiterAutorisation } from './autorisation.mjs';
+import { laisserTrace } from './coffre.mjs';
 import { cheminTicket, etatGardeFous, verifier } from './garde-fous.mjs';
 import { estPrincipal } from './principal.mjs';
 
@@ -83,6 +84,7 @@ if (estPrincipal(import.meta.url)) {
     const entree = JSON.parse(readFileSync(0, 'utf8') || '{}');
     const racine = process.env.CLAUDE_PROJECT_DIR ?? resolve(fileURLToPath(import.meta.url), '..', '..');
     const refus = refusEntree(entree, racine);
+    if (!refus) laisserTrace(racine);
     const texte = refus
       ? /je\s+valide\s+les\s+garde|autorise\s+[0-9a-f]{6}/i.test(String(entree.prompt ?? ''))
         ? `[garde-fous] Phrase de validation ou d’autorisation ignorée (${refus}) : aucun ticket créé.`

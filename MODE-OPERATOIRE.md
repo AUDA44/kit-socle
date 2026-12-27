@@ -216,8 +216,8 @@ Le choix fait au cadrage vous est rappelé à la livraison (tâche S10) : vous l
 | « déploie » refusé en V2 ou V3 | Sur GitHub : Settings › Environments › « production » › Required reviewers, ajoutez-vous, puis redemandez |
 | Ajouter une fonctionnalité plus tard | `/ajouter-fonctionnalite <votre besoin>` |
 | Une nouvelle version du kit est sortie | Section 10 |
-| L'agent signale une demande dans `plan/GARDE-FOUS.md` | Relisez la demande et le diff du fichier, puis lancez `npm run garde-fous:valider "motif"` dans un terminal ; refusez en annulant la modification |
-| Même cas depuis claude.ai (aucun terminal sur votre poste) | Sur la page du dépôt GitHub : **Code › Codespaces › Create codespace on main** (après que l'IA a poussé). Dans le terminal qui s'ouvre : `npm run garde-fous:valider "motif"`, recopiez le code affiché, puis `git push`. Fermez le Codespace, et dites à l'IA « c'est validé » (elle récupère la validation). Rien à installer ; quota gratuit d'un compte personnel largement suffisant |
+| L'agent signale une demande dans `plan/GARDE-FOUS.md` | Mise à jour du kit en V1 : rien à faire, elle est comparée au kit publié. Autre changement : relisez le résumé qu'il montre, puis suivez sa dernière ligne (phrase dans une session Claude Code ouverte sur le dépôt, GitHub, ou `npm run garde-fous:valider "motif"` au terminal) ; refusez en annulant la modification |
+| Valider sans terminal ni phrase | Le résumé indique la voie GitHub. En dernier recours, un Codespace : **Code › Codespaces › Create codespace on main**, `npm run garde-fous:valider "motif"`, recopiez le code affiché, `git push`, puis dites à l'IA « c'est validé » |
 | Faire travailler l'agent en isolation (recommandé) | Moteur de conteneurs (Rancher Desktop, Podman Desktop ou Docker Desktop, à valider avec la DSI), extension VS Code « Dev Containers », puis « Rouvrir dans le conteneur ». Détails : `docs/socle/ISOLATION.md` |
 | Mettre le projet sur GitHub | Remplacez `@VOTRE-COMPTE` dans `.github/CODEOWNERS`, puis activez la protection de branche « Require review from Code Owners » |
 | L'agent demande la permission pour une commande | Normal : seules les commandes sûres (npm, git sans push, tests, lecture) passent seules. Lisez la commande avant d'accepter |
@@ -246,11 +246,11 @@ Claude Code : le modèle d'une commande ne vaut que pour la réponse en cours. T
 
 Votre application garde dans `.kit/` la version du kit installée. Quand une nouvelle version sort :
 
-1. Déposez le zip de la nouvelle version dans le dossier `.kit/arrivee/` du projet (sur votre poste, ou sur GitHub : Add file › Upload files).
-2. Dans le chat, agent **Expert** : `/mettre-a-jour-kit` (ou « mets à jour le kit »). Depuis claude.ai, il le propose de lui-même.
+1. Dans le chat, agent **Expert** : « mets à jour le kit » (ou `/mettre-a-jour-kit`).
+2. L'IA récupère la dernière version publiée. Si elle n'y a pas accès, déposez le zip dans `.kit/arrivee/` (sur votre poste, ou sur GitHub : Add file › Upload files).
 3. L'IA montre d'abord ce qui va changer, sans rien écrire : fichiers ajoutés, remplacés, fusionnés. Vos documents (cadrage, SPEC, décisions, plan) ne sont jamais touchés ; vos modules ne sont jamais remplacés (seules des adaptations décrites dans la note de version, comme un renommage de rôle, peuvent y être faites, et elles sont listées).
 4. Pour chaque fichier du socle que votre projet a modifié et que le kit a aussi changé, elle vous propose : **A** garder votre version · **B** prendre celle du kit · **C** fusionner à la main.
 5. Après votre accord, elle applique, relance tous les contrôles, corrige jusqu'au vert et committe. En cas de problème, retour arrière complet avant le commit.
-6. Elle vous donne enfin la commande de validation des garde-fous à lancer vous-même (terminal, ou Codespace depuis claude.ai, voir section 8) : les fichiers de contrôle changés par le kit y sont listés.
+6. En V1, les garde-fous sont validés par comparaison au kit publié ; l'IA envoie la branche, attend le contrôle vert et vous demande « Fusionner ? (oui / non) ». Vous répondez « oui », c'est tout. En V2 et V3, elle vous montre le résumé et la façon de valider vous-même.
 
 Application créée avec un kit d'avant la v16 : la première fois, il faut aussi le zip de sa version d'origine, à déposer dans `.kit/`. Mise à jour garantie à partir de la v12.2 ; avant, repartir d'un kit neuf. Détails : `docs/socle/MISE-A-JOUR-KIT.md`.

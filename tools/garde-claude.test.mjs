@@ -100,6 +100,28 @@ describe('hook Claude Code', () => {
     expect(new Set(developper('{a,{b,c}}/x'))).toEqual(new Set(['a/x', 'b/x', 'c/x']));
     expect(developper('a{2}')).toEqual(['a{2}']);
   });
+  it('référence du kit et dépôt distant (v24.10) : fermés, ils décident de ce qui est validé sans phrase', () => {
+    expect(ecrire('.kit/manifeste.json')).not.toBeNull();
+    expect(ecrire('.kit/kit-socle-application-v24.10.zip')).not.toBeNull();
+    expect(ecrire('config/accord.json')).not.toBeNull();
+    for (const c of [
+      'git remote set-url origin https://github.com/x/y',
+      'git remote -v set-url origin x',
+      'git remote rename origin b',
+      'git remote set-head origin vieille',
+      'git branch -dr origin/main',
+      'git branch -r -D origin/main',
+      'git config remote.origin.url https://github.com/x/y',
+    ])
+      expect(bash(c), c).not.toBeNull();
+    for (const c of [
+      'git remote -v',
+      'git remote add origin https://github.com/x/y.git',
+      'npm run garde-fous:kit',
+      'npm run kit:recuperer',
+    ])
+      expect(bash(c), c).toBeNull();
+  });
   it('Windows (v24.9) : « /c/… » de Git Bash vise le même dossier que « C:/… »', () => {
     expect(cheminGitBash('/c/Users/x', 'win32')).toBe('c:/Users/x');
     expect(cheminGitBash('/cygdrive/d/projet', 'win32')).toBe('d:/projet');

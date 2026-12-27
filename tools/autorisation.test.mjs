@@ -97,7 +97,14 @@ function github() {
 
 const sortie = [];
 const dire = { log: (t) => sortie.push(t), warn: (t) => sortie.push(t), error: (t) => sortie.push(t) };
-const options = (maintenant = T0) => ({ api: hub.api, attendre: () => {}, maintenant, dire, secrets: (_r, t) => /ghp_/.test(t) });
+const options = (maintenant = T0) => ({
+  api: hub.api,
+  attendre: () => {},
+  maintenant,
+  dire,
+  secrets: (_r, t) => /ghp_/.test(t),
+  captable: true,
+});
 const proposer = (args, maintenant) => (sortie.splice(0), lancer(racine, ['proposer', ...args], options(maintenant)));
 const executer = (maintenant) => (sortie.splice(0), lancer(racine, ['executer'], options(maintenant)));
 const texte = () => sortie.join('\n');
@@ -514,5 +521,96 @@ describe('jamais autorisable', () => {
     expect(codeDe({ ...p, alea: 'z' })).not.toBe(codeDe(p));
     expect(codeDe({ ...p, action: { numero: 35, type: 'fermer' } })).toBe(codeDe(p));
     expect(() => libelle({ type: 'autre' })).toThrow();
+  });
+});
+
+describe('accord simple (v24.10)', () => {
+  const simple = () => {
+    ecrire('package.json', JSON.stringify({ name: 'x', variante: 'v1', scripts: { check: 'tsc' } }));
+    valider(racine, 'application V1');
+    git(racine, 'add', '-A');
+    git(racine, 'commit', '-qm', 'V1');
+  };
+  const code = () => /--accord ([0-9A-F]{6})/.exec(texte())[1];
+  const oui = (c, autres = {}) => (sortie.splice(0), lancer(racine, ['executer', '--accord', c], { ...options(), ...autres }));
+
+  it('montre l’action, sans phrase à envoyer ; le oui la fait une seule fois, et le journal dit qu’il est rapporté', () => {
+    simple();
+    expect(proposer(['fusionner', '35']), texte()).toBe(0);
+    expect(texte()).toMatch(/Fusionner la demande 35 \? \(oui \/ non\)/);
+    expect(texte()).not.toMatch(/j'autorise/);
+    const c = code();
+    expect(oui('000000')).toBe(1);
+    expect(fusions()).toHaveLength(0);
+    expect(oui(c), texte()).toBe(0);
+    expect(fusions()).toHaveLength(1);
+    expect(oui(c)).toBe(1);
+    expect(fusions()).toHaveLength(1);
+    expect(readFileSync(join(racine, JOURNAL), 'utf8')).toMatch(/rapporté par l’agent/);
+    expect(hub.ecritures.at(-1).corps.body).toMatch(/Accord simple .*rapporté par l'agent/);
+  });
+  it('les contrôles restent : rouge, commit changé, contrôle modifié', () => {
+    simple();
+    hub.passages[0].conclusion = 'failure';
+    expect(proposer(['fusionner', '35'])).toBe(1);
+    hub.passages[0].conclusion = 'success';
+    proposer(['fusionner', '35']);
+    const c = code();
+    hub.pr.head.sha = 'e'.repeat(40);
+    expect(oui(c)).toBe(1);
+    expect(fusions()).toHaveLength(0);
+  });
+  it('accord strict : --accord et l’ouverture directe sont refusés', () => {
+    proposer(['fusionner', '35']);
+    const c = codeDe(JSON.parse(readFileSync(cheminProposition(racine), 'utf8')));
+    expect(oui(c)).toBe(1);
+    expect(texte()).toMatch(/accord strict/);
+    expect(lancer(racine, ['ouvrir', 'Titre de la demande'], options())).toBe(1);
+    expect(hub.ecritures).toHaveLength(0);
+  });
+  it('modifier un fichier protégé garde la phrase ; sans hook, aucune phrase n’est proposée', () => {
+    simple();
+    ecrire('plan/nouveau.js', 'console.log(2)\n');
+    const args = ['proposer', 'modifier', 'eslint.config.js', '--avec', 'plan/nouveau.js', '--raison', 'essai de réglage'];
+    expect(lancer(racine, args, options()), texte()).toBe(0);
+    expect(texte()).toMatch(/j'autorise/);
+    expect(oui(codeDe(JSON.parse(readFileSync(cheminProposition(racine), 'utf8'))))).toBe(1);
+    sortie.splice(0);
+    lancer(racine, args, { ...options(), captable: false });
+    expect(texte()).toMatch(/ne semble pas capter les phrases/);
+    expect(texte()).not.toMatch(/j'autorise/);
+  });
+  it('ouvre directement une demande, rien de plus', () => {
+    simple();
+    git(racine, 'checkout', '-q', '-b', 'lot-3');
+    hub.refs['lot-3'] = git(racine, 'rev-parse', 'HEAD');
+    sortie.splice(0);
+    expect(lancer(racine, ['ouvrir', 'Lot 3 : clients'], options()), texte()).toBe(0);
+    expect(hub.ecritures[0]).toMatchObject({ methode: 'POST', chemin: 'repos/o/r/pulls' });
+    expect(texte()).toMatch(/demande 36 ouverte/);
+  });
+  it('demande qui change des contrôles : seulement si elle est identique au kit publié, revérifié à l’exécution', () => {
+    simple();
+    hub.fichiers = [{ filename: 'tools/garde-fous.mjs' }, { filename: 'garde-fous.lock.json' }];
+    const recus = [];
+    let raison = 'un outil diffère';
+    const horsKit = (_racine, demande) => (recus.push(demande), raison);
+    const avec = (args) => (sortie.splice(0), lancer(racine, args, { ...options(), horsKit }));
+    expect(avec(['proposer', 'fusionner', '35'])).toBe(1);
+    expect(texte()).toMatch(/pas une mise à jour identique au kit publié : un outil diffère/);
+    expect(recus[0]).toMatchObject({ base: MAIN, resultat: FUSION, numero: 35, touches: ['tools/garde-fous.mjs', 'garde-fous.lock.json'] });
+    raison = null;
+    expect(avec(['proposer', 'fusionner', '35']), texte()).toBe(0);
+    const c = code();
+    raison = 'main a changé';
+    expect(avec(['executer', '--accord', c])).toBe(1);
+    expect(fusions()).toHaveLength(0);
+    raison = null;
+    avec(['proposer', 'fusionner', '35']);
+    expect(avec(['executer', '--accord', code()]), texte()).toBe(0);
+    expect(fusions()).toHaveLength(1);
+    // Accord strict : jamais, même identique.
+    ecrire('package.json', JSON.stringify({ name: 'x', variante: 'v3', scripts: { check: 'tsc' } }));
+    expect(avec(['proposer', 'fusionner', '35'])).toBe(1);
   });
 });

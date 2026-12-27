@@ -16,6 +16,11 @@ export const COMMANDES_INTERDITES = [
     'validation des garde-fous réservée à un humain',
   ],
   [/^git (push|config|reset --hard|clean|update-ref|filter-branch|rebase)\b/i, 'opération git réservée à un humain'],
+  // Le dépôt distant désigne aussi le kit publié auquel les garde-fous sont comparés (tools/kit-publie.mjs, v24.10).
+  [
+    /^git remote\b.*\s(set-url|set-head|set-branches|prune|remove|rm|rename)\b|^git branch\b(?=.*\s(-\w*d\w*|--delete)(\s|$))(?=.*\s(-\w*r\w*|--remotes)(\s|$))/i,
+    'adresse du dépôt distant réservée à un humain',
+  ],
   [/\b(curl|wget|Invoke-WebRequest|iwr|Invoke-RestMethod|irm|ssh|scp)\b/, 'accès réseau'],
   [/^(rm|rmdir|del|rd|Remove-Item)\b/, 'suppression de fichiers'],
   // Lecture permise (cat, head, type…), toute autre commande qui vise la note est bloquée.
@@ -480,7 +485,7 @@ export function decision(entree, racine = process.cwd()) {
     // Comparaisons insensibles à la casse (Windows et macOS : « .GIT/hooks » est « .git/hooks »).
     const bas = chemin.toLowerCase();
     if (bas === 'plan/autorisations.md') return 'Journal des autorisations : écrit seulement par npm run autorisation:executer.';
-    if (/^(\.git|\.claude|\.vscode)\//.test(bas) || bas === '.git')
+    if (/^(\.git|\.claude|\.vscode)\//.test(bas) || bas === '.git' || /^\.kit\/(manifeste\.json$|.*\.zip$)/.test(bas))
       return `Réglages de l'agent ou du dépôt : ${chemin}. Réservés à un humain ; demandez à l'utilisateur de faire la modification.`;
     const protege =
       bas === FICHIER_VERROU.toLowerCase() ||

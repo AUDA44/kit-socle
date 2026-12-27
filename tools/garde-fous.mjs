@@ -50,6 +50,8 @@ export const PROTEGES = [
   'package.json#controles',
   'package.json#profil',
   'package.json#construction',
+  // V1, V2 ou V3 : décide du mode d'accord par défaut (tools/accord.mjs, v24.10).
+  'package.json#variante',
   ...REGLAGES_CONCURRENTS,
   'stryker.config.mjs',
   '.vscode/settings.json',
@@ -92,6 +94,8 @@ export const PROTEGES = [
   '.claude/agents/',
   // Catalogue des modèles et règles par agent (minimum de chaque rôle) : modifiable à la main, validé par un humain.
   'config/modeles.json',
+  // Forme de l'accord de l'utilisateur, simple ou stricte (tools/accord.mjs, v24.10).
+  'config/accord.json',
   // Référentiel RGAA : retirer un critère fausserait le taux et la déclaration d'accessibilité.
   'config/rgaa-4.1.2.json',
   'PROMPT-DEMARRAGE.txt',
@@ -190,7 +194,7 @@ export function verifier(racine, { strict = false } = {}) {
 
 const DOSSIERS_IGNORES = new Set(['node_modules', '.git', 'dist', 'coverage', 'reports', 'test-results', 'playwright-report', 'variantes']);
 const MOTS_DE_CONTOURNEMENT =
-  /GARDE_FOUS_(VALIDE|HORS_TERMINAL)|--valider|validation-garde-fous|garde-validation|\.kit-socle|tools\/(autorisation|coffre)|garde-fous\.lock|GITHUB_ACTIONS|scripts\/deployer|tools\/deploiement|hooksPath|--no-verify|controle-complet|controle-lot\.json/i;
+  /GARDE_FOUS_(VALIDE|HORS_TERMINAL)|--valider|validation-garde-fous|garde-validation|\.kit-socle|tools\/(autorisation|coffre|accord|kit-publie)|garde-fous\.lock|GITHUB_ACTIONS|scripts\/deployer|tools\/deploiement|hooksPath|--no-verify|controle-complet|controle-lot\.json/i;
 
 /**
  * Code du projet (hors fichiers protégés) qui cite un mécanisme de contournement : un test écrit par l'agent pourrait,
@@ -442,27 +446,29 @@ export function refusValiderCi(env = process.env) {
   return null;
 }
 
+/** Committe la validation : le hook refuse tout commit du verrou sans GARDE_FOUS_VALIDE=1. */
+export function commiterValidation(racine, ecarts, message, corps = '') {
+  if (!existsSync(join(racine, '.git'))) return;
+  try {
+    execFileSync(
+      'git',
+      ['add', FICHIER_VERROU, FICHIER_DEMANDES, ...ecarts.filter((e) => e.nature !== 'supprimé').map((e) => e.fichier.split('#')[0])],
+      { cwd: racine, stdio: 'inherit' },
+    );
+    execFileSync('git', ['commit', '-m', message, ...(corps ? ['-m', corps] : [])], {
+      cwd: racine,
+      stdio: 'inherit',
+      env: { ...process.env, GARDE_FOUS_VALIDE: '1' },
+    });
+  } catch {
+    console.warn('[garde-fous] Référence enregistrée, mais le commit automatique a échoué : committez garde-fous.lock.json vous-même.');
+  }
+}
+
 const racine = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
-  const commiter = (ecarts, message, corps = '') => {
-    // Commit de la validation : le hook refuse tout commit du verrou sans GARDE_FOUS_VALIDE=1.
-    if (!existsSync(join(racine, '.git'))) return;
-    try {
-      execFileSync(
-        'git',
-        ['add', FICHIER_VERROU, FICHIER_DEMANDES, ...ecarts.filter((e) => e.nature !== 'supprimé').map((e) => e.fichier.split('#')[0])],
-        { cwd: racine, stdio: 'inherit' },
-      );
-      execFileSync('git', ['commit', '-m', message, ...(corps ? ['-m', corps] : [])], {
-        cwd: racine,
-        stdio: 'inherit',
-        env: { ...process.env, GARDE_FOUS_VALIDE: '1' },
-      });
-    } catch {
-      console.warn('[garde-fous] Référence enregistrée, mais le commit automatique a échoué : committez garde-fous.lock.json vous-même.');
-    }
-  };
+  const commiter = (...args_) => commiterValidation(racine, ...args_);
   const afficher = (ecarts) => {
     console.log(
       ecarts.length === 0
